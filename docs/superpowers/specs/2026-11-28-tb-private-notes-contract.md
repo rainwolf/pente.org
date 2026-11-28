@@ -37,6 +37,7 @@ Checks in this order: gid → game exists → seated → subscriber → length �
 - Empty `note` deletes the row → 200 with `note:""`, `updated:null`.
 - New `updated` = `max(now_ms, previous_updated + 1)` so it always changes.
 - 400/403/404 as in GET for gid / existence / seat.
+- Missing `note` param → 400 `{"error":"bad_request"}`.
 
 ## Client rules (all platforms)
 
