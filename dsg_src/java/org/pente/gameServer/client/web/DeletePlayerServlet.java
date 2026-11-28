@@ -8,6 +8,9 @@ import jakarta.servlet.http.*;
 import org.apache.log4j.*;
 
 import org.pente.gameServer.core.*;
+import org.pente.gameServer.server.Resources;
+import org.pente.turnBased.TBNoteStorer;
+import org.pente.turnBased.TBStoreException;
 import org.pente.jive.*;
 
 import com.jivesoftware.base.*;
@@ -23,6 +26,7 @@ public class DeletePlayerServlet extends HttpServlet {
             Category.getInstance(DeletePlayerServlet.class.getName());
 
     private transient DSGPlayerStorer dsgPlayerStorer;
+    private transient Resources resources;
 
     public void init(ServletConfig config) throws ServletException {
 
@@ -32,9 +36,28 @@ public class DeletePlayerServlet extends HttpServlet {
 
             ServletContext ctx = config.getServletContext();
             dsgPlayerStorer = (DSGPlayerStorer) ctx.getAttribute(DSGPlayerStorer.class.getName());
+            resources = (Resources) ctx.getAttribute(Resources.class.getName());
 
         } catch (Throwable t) {
             log4j.error("Problem in init()", t);
+        }
+    }
+
+    /**
+     * Deletes all of a player's private TB notes.
+     * @return false when the storer is missing or fails, true otherwise
+     */
+    public static boolean deleteTbNotes(TBNoteStorer storer, long pid) {
+        if (storer == null) {
+            log4j.error("deleteTbNotes: no TBNoteStorer for " + pid);
+            return false;
+        }
+        try {
+            storer.deleteAllForPlayer(pid);
+            return true;
+        } catch (TBStoreException e) {
+            log4j.error("deleteTbNotes: problem for " + pid, e);
+            return false;
         }
     }
 
@@ -73,6 +96,11 @@ public class DeletePlayerServlet extends HttpServlet {
                     deletePlayerError = "Player not found, please try again.";
                 }
                 //else if (dsgPlayerData.getHashCode().equals(hashCode)) {
+                else if (!deleteTbNotes(resources == null ? null : resources.getTbNoteStorer(),
+                        dsgPlayerData.getPlayerID())) {
+                    // account stays active so the player can retry; no note outlives a deleted account
+                    deletePlayerError = "Database error.";
+                }
                 else {
 
                     try {
