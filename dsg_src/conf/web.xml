@@ -197,6 +197,10 @@
     <servlet-class>org.pente.turnBased.web.ResignServlet</servlet-class>
   </servlet>
   <servlet>
+    <servlet-name>NoteServlet</servlet-name>
+    <servlet-class>org.pente.turnBased.web.NoteServlet</servlet-class>
+  </servlet>
+  <servlet>
     <servlet-name>LogServlet</servlet-name>
     <servlet-class>org.pente.turnBased.web.LogServlet</servlet-class>
   </servlet>
@@ -496,6 +500,10 @@
   <servlet-mapping>
     <servlet-name>ResignServlet</servlet-name>
     <url-pattern>/gameServer/tb/resign</url-pattern>
+  </servlet-mapping>
+  <servlet-mapping>
+    <servlet-name>NoteServlet</servlet-name>
+    <url-pattern>/gameServer/tb/note</url-pattern>
   </servlet-mapping>
   <servlet-mapping>
     <servlet-name>LogServlet</servlet-name>
