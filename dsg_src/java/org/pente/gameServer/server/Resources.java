@@ -15,6 +15,7 @@ import org.pente.kingOfTheHill.CacheKOTHStorer;
 import org.pente.message.DSGMessageStorer;
 import org.pente.notifications.NotificationServer;
 import org.pente.turnBased.TBGameStorer;
+import org.pente.turnBased.TBNoteStorer;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -51,6 +52,7 @@ public class Resources {
     private String aiConfigFile;
     private TourneyStorer tourneyStorer;
     private TBGameStorer tbGameStorer;
+    private TBNoteStorer tbNoteStorer;
     private DSGMessageStorer dsgMessageStorer;
     private FastMySQLDSGGameLookup dsgGameLookup;
     private CacheKOTHStorer kothStorer;
@@ -329,6 +331,14 @@ public class Resources {
 
     public void setTbGameStorer(TBGameStorer tbGameStorer) {
         this.tbGameStorer = tbGameStorer;
+    }
+
+    public TBNoteStorer getTbNoteStorer() {
+        return tbNoteStorer;
+    }
+
+    public void setTbNoteStorer(TBNoteStorer tbNoteStorer) {
+        this.tbNoteStorer = tbNoteStorer;
     }
 
     public DSGMessageStorer getDsgMessageStorer() {
