@@ -298,6 +298,18 @@
                   <label><input id="cycleCheck" name="cycleCheck" type="checkbox" onclick="changeCycle()"/> check
                      this to cycle to the next game after submitting</label>
                   <% } %>
+                  <% if (amIaPlayer) { %>
+                  <div style="margin-top:10px;">
+                     <a class="boldbuttons" href="javascript:tbNotesToggle();"><span>Notes</span></a>
+                  </div>
+                  <div id="tbNotesPanel" style="display:none; width:550px; margin-top:10px; clear:both;">
+                     <div id="tbNotesStatus"></div>
+                     <textarea id="tbNotesText" maxlength="2000" rows="6" style="width:540px;"></textarea>
+                     <div id="tbNotesServer" style="display:none; white-space:pre-wrap; background:#eee;"></div>
+                     <a id="tbNotesSave" class="boldbuttons" href="javascript:tbNotesSave();"><span>Save</span></a>
+                     <a id="tbNotesLink" href="/gameServer/subscriptions"></a>
+                  </div>
+                  <% } %>
                   <br>
 
 
@@ -632,6 +644,11 @@
 
 <%@ include file="../gameConstants.jspf" %>
 <%@ include file="../boardScripts.jspf" %>
+
+<% if (amIaPlayer) { %>
+<script src="/gameServer/js/tbNotes.js?v=<%= new java.io.File(String.valueOf(application.getRealPath("/gameServer/js/tbNotes.js"))).lastModified() %>"></script>
+<script>tbNotesInit(<%= game.getGid() %>);</script>
+<% } %>
 
 <script type="text/javascript">
    var moves = [<%=moves.substring(0, moves.length() - 1)%>];
