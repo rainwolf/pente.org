@@ -56,6 +56,7 @@ import org.pente.subscriptions.play.AccountIds;
 import org.pente.subscriptions.play.PlayBillingSetup;
 import org.pente.turnBased.CacheTBStorer;
 import org.pente.turnBased.MySQLTBGameStorer;
+import org.pente.turnBased.MySQLTBNoteStorer;
 
 import java.io.File;
 import java.security.cert.X509Certificate;
@@ -330,6 +331,9 @@ public class DSGContextListener implements ServletContextListener {
             }
             resources.setTbGameStorer(tbGameStorer);
             log4j.info("contextInitialized(), created TBGameStorer");
+
+            resources.setTbNoteStorer(new MySQLTBNoteStorer(dbHandler));
+            log4j.info("contextInitialized(), created TBNoteStorer");
 
             kothStorer.setTbStorer(tbGameStorer);
             resources.setKOTHStorer(kothStorer);
