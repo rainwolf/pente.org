@@ -793,7 +793,7 @@
                newMoves.push(dPenteMove3);
             }
          }
-         if (isSwap2 && moves.length === 3) {
+         if (isSwap2 && moves.length === 3 && dPenteChoice) {
             if (dPenteMove1 === -1) {
             } else {
                newMoves.push(dPenteMove1);
@@ -984,7 +984,7 @@
                   dPenteMove4 = playedMove;
                }
             }
-            if (isSwap2 && moves.length === 3) {
+            if (isSwap2 && moves.length === 3 && dPenteChoice) {
                if (dPenteMove1 === -1) {
                   dPenteMove1 = playedMove;
                } else {
@@ -1283,7 +1283,7 @@
                   dPenteMove4 = playedMove;
                }
             }
-            if (isSwap2 && moves.length === 3) {
+            if (isSwap2 && moves.length === 3 && dPenteChoice) {
                if (dPenteMove1 === -1) {
                   dPenteMove1 = playedMove;
                } else {
