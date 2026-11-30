@@ -27,9 +27,10 @@ function makeEnv(responses) {
     fetch: (url, opts) => {
       calls.push({ url, opts });
       const r = queue.shift();
+      if (typeof r === 'function') return r(opts);
       return Promise.resolve({ status: r[0], text: () => Promise.resolve(r[1]) });
     },
-    encodeURIComponent, String, JSON, Number, isNaN, Promise
+    encodeURIComponent, String, JSON, Number, isNaN, Promise, setTimeout, clearTimeout, AbortController, Error
   };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
@@ -155,7 +156,7 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   await tick();
   eq(moved, 0);
   eq(e.els.tbNotesText.value, 'precious');
-  eq(e.els.tbNotesStatus.textContent, "Couldn't save the note. Your text is kept here.");
+  eq(e.els.tbNotesStatus.textContent, "Couldn't save the note. Submit again to send your move without saving it.");
   eq(e.ctx.tbNotesBeforeSubmit(() => moved++), false);
   eq(e.calls.length, 2);
   // editing again re-arms saving
@@ -174,7 +175,7 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   eq(moved, 0);
   eq(e.ctx.tbNotesBeforeSubmit(() => moved++), false);
 
-  // 409: keeps user text, shows server text, adopts updated, no move; next save sends new updated
+  // 409: keeps user text, shows server text, adopts updated, no move; next submit retries the save, then moves once
   moved = 0;
   e = await loaded([
     [409, '{"error":"conflict","note":"theirs","canEdit":true,"updated":9}'],
@@ -188,13 +189,83 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   eq(e.els.tbNotesServer.textContent, 'theirs');
   eq(e.els.tbNotesServer.style.display, '');
   eq(e.els.tbNotesStatus.textContent, 'This note was changed on another device');
-  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), false); // second click bypasses
-  e.els.tbNotesText.listeners.input();
-  e.ctx.tbNotesBeforeSubmit(() => moved++);
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), true); // no bypass after a conflict: retries the save
   await tick();
-  eq(e.calls[2].opts.body.endsWith('&updated=9'), true);
+  eq(e.calls.length, 3);
+  eq(e.calls[2].opts.body, 'gid=7&note=mine&updated=9');
   eq(e.els.tbNotesServer.style.display, 'none');
   eq(moved, 1);
+
+  // latch: extra clicks while the save is pending are ignored; exactly one move
+  moved = 0;
+  let release;
+  e = await loaded([() => new Promise(res => { release = () => res({ status: 200, text: () => Promise.resolve('{"note":"z","canEdit":true,"updated":6}') }); })]);
+  e.els.tbNotesText.value = 'z';
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), true);
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), true);
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), true);
+  await tick();
+  release();
+  await tick();
+  eq(e.calls.length, 2);
+  eq(moved, 1);
+
+  // double-click during a failing save: no move, no bypass; only a NEW click afterwards goes through
+  moved = 0;
+  e = await loaded([() => new Promise(res => { release = () => res({ status: 500, text: () => Promise.resolve('boom') }); })]);
+  e.els.tbNotesText.value = 'q';
+  e.ctx.tbNotesBeforeSubmit(() => moved++);
+  e.ctx.tbNotesBeforeSubmit(() => moved++);
+  await tick();
+  release();
+  await tick();
+  eq(moved, 0);
+  eq(e.calls.length, 2);
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), false);
+
+  // timeout: hung save counts as failed, aborts the request, releases the latch
+  moved = 0;
+  let aborted = false;
+  e = await loaded([opts => { opts.signal.addEventListener('abort', () => { aborted = true; }); return new Promise(() => {}); }]);
+  e.ctx.TB_NOTE_TIMEOUT_MS = 20;
+  e.els.tbNotesText.value = 'slow';
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), true);
+  await new Promise(r => setTimeout(r, 60));
+  await tick();
+  eq(moved, 0);
+  eq(aborted, true);
+  eq(e.calls[1].opts.keepalive, true);
+  eq(e.els.tbNotesStatus.textContent, "Couldn't save the note. Submit again to send your move without saving it.");
+  eq(e.ctx.tbNotesBeforeSubmit(() => moved++), false);
+
+  // chained saves: the second runs after the first and sends the first's new updated
+  let relA;
+  e = await loaded([
+    () => new Promise(res => { relA = () => res({ status: 200, text: () => Promise.resolve('{"note":"a","canEdit":true,"updated":6}') }); }),
+    [200, '{"note":"ab","canEdit":true,"updated":7}']
+  ]);
+  e.els.tbNotesText.value = 'a';
+  e.els.tbNotesText.listeners.blur();
+  await tick();
+  e.els.tbNotesText.value = 'ab';
+  e.els.tbNotesText.listeners.blur();
+  await tick();
+  eq(e.calls.length, 2); // B has not started
+  relA();
+  await tick();
+  eq(e.calls.length, 3);
+  eq(e.calls[2].opts.body, 'gid=7&note=ab&updated=6');
+  // second save with the same text as the first is skipped
+  e = await loaded([
+    () => new Promise(res => { relA = () => res({ status: 200, text: () => Promise.resolve('{"note":"a","canEdit":true,"updated":6}') }); })
+  ]);
+  e.els.tbNotesText.value = 'a';
+  e.els.tbNotesText.listeners.blur();
+  e.els.tbNotesText.listeners.blur();
+  await tick();
+  relA();
+  await tick();
+  eq(e.calls.length, 2);
 
   // blur save in flight: submit waits for it, then moves without a second POST
   moved = 0;
@@ -215,6 +286,17 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   eq(e.els.tbNotesText.value, 'typed');
   eq(e.els.tbNotesText.readOnly, true);
   eq(e.els.tbNotesLink.textContent, 'Renew');
+  eq(moved, 1);
+
+  // 403 on save with NO stored note: plain subscriber-only line, not Renew
+  moved = 0;
+  e = makeEnv([[200, '{"note":"","canEdit":true,"updated":null}'], [403, '{"error":"subscribers_only"}']]);
+  e.ctx.tbNotesInit(7); await tick();
+  e.els.tbNotesText.value = 'typed';
+  e.ctx.tbNotesBeforeSubmit(() => moved++);
+  await tick();
+  eq(e.els.tbNotesSubText.textContent, 'Notes are a subscriber-only feature.');
+  eq(e.els.tbNotesLink.textContent, 'Subscribe');
   eq(moved, 1);
 
   // too long: no POST
