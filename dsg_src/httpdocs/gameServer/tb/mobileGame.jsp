@@ -265,7 +265,7 @@
          </script>
 
 
-         <table>
+         <table class="tb-main">
             <tr>
                <td valign="top" width="70%">
 
@@ -275,6 +275,17 @@
 .tb-actions > a.boldbuttons { float:none; margin:0; }
 .tb-actions > a.boldbuttons.tb-end { margin-left:auto; }
 .tb-actions > #drawOfferNote { order: 1; flex-basis: 100%; }
+.tb-notes { box-sizing:border-box; width:250px; height:260px; margin:10px 0 0 auto; display:flex; flex-direction:column; gap:4px; }
+.tb-notes textarea { flex:1 1 auto; min-height:0; box-sizing:border-box; width:100%; resize:none; padding:6px; font:13px/1.35 Verdana, Arial, Helvetica, sans-serif; border:1px solid #999; border-radius:3px; background:#fff; }
+.tb-notes textarea[readonly] { background:#f2f2f2; color:#444; }
+.tb-notes-server { max-height:60px; overflow:auto; white-space:pre-wrap; background:#eee; border:1px solid #ccc; padding:4px; font-size:12px; }
+.tb-notes-sub { font-size:12px; }
+.tb-notes-status { min-height:14px; font-size:11px; color:#666; }
+/* narrow window: stack the side column (and the notes box) below the board */
+@media (max-width: 960px) {
+  table.tb-main > tbody > tr > td { display:block; width:auto; }
+  .tb-notes { width:600px; max-width:100%; height:140px; margin-left:0; }
+}
 .tb-nav a.boldbuttons { float:none; display:inline-block; width:110px; text-align:center; }
                      /* Don't reserve vertical space for the score/message boxes
                         when they have no content (no Go score, no chat). */
@@ -297,18 +308,6 @@
                   <br>
                   <label><input id="cycleCheck" name="cycleCheck" type="checkbox" onclick="changeCycle()"/> check
                      this to cycle to the next game after submitting</label>
-                  <% } %>
-                  <% if (amIaPlayer) { %>
-                  <div style="margin-top:10px;">
-                     <a class="boldbuttons" href="javascript:tbNotesToggle();"><span>Notes</span></a>
-                  </div>
-                  <div id="tbNotesPanel" style="display:none; width:550px; margin-top:10px; clear:both;">
-                     <div id="tbNotesStatus"></div>
-                     <textarea id="tbNotesText" maxlength="2000" rows="6" style="width:540px;"></textarea>
-                     <div id="tbNotesServer" style="display:none; white-space:pre-wrap; background:#eee;"></div>
-                     <a id="tbNotesSave" class="boldbuttons" href="javascript:tbNotesSave();"><span>Save</span></a>
-                     <a id="tbNotesLink" href="/gameServer/subscriptions"></a>
-                  </div>
                   <% } %>
                   <br>
 
@@ -618,6 +617,18 @@
 
       </td>
    </tr>
+   <% if (amIaPlayer) { %>
+   <tr>
+      <td>
+         <div id="tbNotesBox" class="tb-notes" style="display:none;">
+            <textarea id="tbNotesText" maxlength="2000" placeholder="Private notes for this game. Only you can see them." aria-label="Private notes"></textarea>
+            <div id="tbNotesServer" class="tb-notes-server" style="display:none;"></div>
+            <div id="tbNotesSub" class="tb-notes-sub" style="display:none;"><span id="tbNotesSubText"></span> <a id="tbNotesLink" href="/gameServer/subscriptions"></a></div>
+            <div id="tbNotesStatus" class="tb-notes-status" aria-live="polite"></div>
+         </div>
+      </td>
+   </tr>
+   <% } %>
    <% if (!myTurnBool && amIaPlayer) { %>
    <tr>
       <td>
@@ -1465,6 +1476,9 @@
    }
 
    function submit() {
+      <% if (amIaPlayer) { %>
+      if (typeof tbNotesBeforeSubmit === 'function' && tbNotesBeforeSubmit(submit)) return;
+      <% } %>
       if (playedMove === -1) {
          alert("No move played yet");
       } else if (game === 63 && c6Move2 < 0) {

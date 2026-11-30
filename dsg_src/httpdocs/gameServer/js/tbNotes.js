@@ -1,10 +1,17 @@
 // Private TB game notes: pure helpers plus DOM glue. No module system.
-// Note text is only ever written through .value and .textContent.
+// Note text is only ever written through .value and .textContent (plain text, never HTML).
+// Saving is automatic: on blur when the text changed, and just before a move is submitted.
 
 var TB_NOTE_MAX = 2000;
 var tbNotesGid = null;
-var tbNotesUpdated = null;
-var tbNotesOpen = false;
+var tbNotesUpdated = null;   // server version token of the stored note
+var tbNotesBase = '';        // text as last loaded from / saved to the server
+var tbNotesEditable = false; // true only once loaded with canEdit
+var tbNotesBypass = false;   // a pre-submit save failed: next submit goes through unsaved
+var tbNotesPending = null;   // promise of the last queued save, if any
+var tbNotesSubmitting = false; // a save-before-submit is pending: extra Submit clicks are ignored
+var TB_NOTE_TIMEOUT_MS = 5000;
+var TB_NOTE_FAIL_MSG = "Couldn't save the note. Submit again to send your move without saving it.";
 
 function tbNoteParse(status, text) {
   var j;
@@ -37,6 +44,17 @@ function tbNoteSaveBody(gid, text, updated) {
   return 'gid=' + gid + '&note=' + encodeURIComponent(text) + '&updated=' + (updated === null ? '' : updated);
 }
 
+// Has the user changed an editable note since it was loaded or last saved?
+function tbNoteDirty(editable, current, base) {
+  return editable === true && current !== base;
+}
+
+// What a submit click should do: 'proceed' (send the move now) or 'save' (save the note first).
+function tbNoteSubmitAction(editable, current, base, bypass) {
+  if (bypass) return 'proceed';
+  return tbNoteDirty(editable, current, base) ? 'save' : 'proceed';
+}
+
 function tbNotesEl(id) {
   return document.getElementById(id);
 }
@@ -45,120 +63,179 @@ function tbNotesSetStatus(msg) {
   tbNotesEl('tbNotesStatus').textContent = msg;
 }
 
-function tbNotesShowLink(label) {
+// The subscriber-only line: text plus an optional link label (null hides the whole line).
+function tbNotesSetSub(msg, linkLabel) {
+  var line = tbNotesEl('tbNotesSub');
+  tbNotesEl('tbNotesSubText').textContent = msg || '';
   var link = tbNotesEl('tbNotesLink');
-  if (label) {
-    link.textContent = label;
-    link.style.display = '';
-  } else {
-    link.textContent = '';
-    link.style.display = 'none';
-  }
+  link.textContent = linkLabel || '';
+  link.style.display = linkLabel ? '' : 'none';
+  line.style.display = msg ? '' : 'none';
 }
 
 function tbNotesApplyMode(mode) {
   var text = tbNotesEl('tbNotesText');
-  var save = tbNotesEl('tbNotesSave');
+  tbNotesEditable = mode === 'edit';
+  text.readOnly = !tbNotesEditable;
   if (mode === 'edit') {
-    text.style.display = '';
-    text.readOnly = false;
-    save.style.display = '';
-    tbNotesShowLink(null);
+    tbNotesSetSub('', null);
   } else if (mode === 'readonly') {
-    text.style.display = '';
-    text.readOnly = true;
-    save.style.display = 'none';
-    tbNotesSetStatus('Your subscription has ended. You can read this note but not edit it.');
-    tbNotesShowLink('Renew to edit');
+    tbNotesSetSub('Your subscription has ended. Renew to edit your notes.', 'Renew');
   } else {
-    text.style.display = 'none';
-    save.style.display = 'none';
-    tbNotesSetStatus('Private notes are for subscribers.');
-    tbNotesShowLink('Subscribe');
+    tbNotesSetSub('Notes are a subscriber-only feature.', 'Subscribe');
   }
 }
 
-function tbNotesLoadError() {
-  tbNotesEl('tbNotesText').style.display = 'none';
-  tbNotesEl('tbNotesSave').style.display = 'none';
-  tbNotesShowLink(null);
-  tbNotesEl('tbNotesServer').style.display = 'none';
-  tbNotesSetStatus("Couldn't load notes. Please try again.");
+function tbNotesHideBox() {
+  tbNotesEditable = false;
+  tbNotesEl('tbNotesBox').style.display = 'none';
 }
 
 function tbNotesInit(gid) {
   tbNotesGid = gid;
   tbNotesUpdated = null;
-  tbNotesOpen = false;
+  tbNotesBase = '';
+  tbNotesEditable = false;
+  tbNotesBypass = false;
+  tbNotesPending = null;
+  tbNotesSubmitting = false;
+  var text = tbNotesEl('tbNotesText');
+  if (text.addEventListener) {
+    text.addEventListener('blur', tbNotesOnBlur);
+    text.addEventListener('input', tbNotesOnInput);
+  }
+  tbNotesLoad();
 }
 
-function tbNotesToggle() {
-  var panel = tbNotesEl('tbNotesPanel');
-  if (tbNotesOpen) {
-    tbNotesOpen = false;
-    panel.style.display = 'none';
-    return;
-  }
-  tbNotesOpen = true;
-  panel.style.display = '';
-  tbNotesSetStatus('');
-  tbNotesEl('tbNotesServer').style.display = 'none';
-  fetch('/gameServer/tb/note?gid=' + tbNotesGid, { credentials: 'same-origin', cache: 'no-store' })
+function tbNotesLoad() {
+  return fetch('/gameServer/tb/note?gid=' + tbNotesGid, { credentials: 'same-origin', cache: 'no-store' })
     .then(function (resp) {
       return resp.text().then(function (body) { return tbNoteParse(resp.status, body); });
     })
     .then(function (reply) {
       if (reply.kind !== 'note') {
-        tbNotesLoadError();
+        tbNotesHideBox();
         return;
       }
+      var text = tbNotesEl('tbNotesText');
       tbNotesUpdated = reply.updated;
-      tbNotesEl('tbNotesText').value = reply.note;
-      tbNotesEl('tbNotesText').maxLength = TB_NOTE_MAX;
+      tbNotesBase = reply.note;
+      text.value = reply.note;
+      text.maxLength = TB_NOTE_MAX;
       tbNotesApplyMode(tbNoteMode(reply));
+      tbNotesEl('tbNotesBox').style.display = '';
     })
-    .catch(function () { tbNotesLoadError(); });
+    .catch(function () { tbNotesHideBox(); });
 }
 
+function tbNotesOnInput() {
+  tbNotesBypass = false; // new edits deserve a fresh save attempt
+}
+
+function tbNotesOnBlur() {
+  if (tbNoteDirty(tbNotesEditable, tbNotesEl('tbNotesText').value, tbNotesBase)) {
+    tbNotesSave();
+  }
+}
+
+// Saves the textarea content. Saves are chained: each runs after the previous one finished, so it
+// sees the previous save's new `updated`. Resolves to 'saved', 'conflict', 'locked' or 'failed'; never rejects.
 function tbNotesSave() {
-  var textEl = tbNotesEl('tbNotesText');
-  var text = textEl.value;
+  var prev = tbNotesPending || Promise.resolve();
+  var p = prev.then(tbNotesDoSave);
+  tbNotesPending = p;
+  p.then(function () { if (tbNotesPending === p) tbNotesPending = null; });
+  return p;
+}
+
+function tbNotesDoSave() {
+  var text = tbNotesEl('tbNotesText').value;
   if (text.length > TB_NOTE_MAX) {
     tbNotesSetStatus('Notes can be at most ' + TB_NOTE_MAX + ' characters.');
-    return;
+    return Promise.resolve('failed');
   }
-  fetch('/gameServer/tb/note', {
+  if (text === tbNotesBase) return Promise.resolve('saved'); // an earlier save already stored this text
+  tbNotesSetStatus('Saving...');
+  var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = null;
+  var timeout = new Promise(function (resolve, reject) {
+    timer = setTimeout(function () {
+      if (ctl) ctl.abort();
+      reject(new Error('timeout'));
+    }, TB_NOTE_TIMEOUT_MS);
+  });
+  var req = fetch('/gameServer/tb/note', {
     method: 'POST',
     credentials: 'same-origin',
     cache: 'no-store',
+    keepalive: true, // a blur save started just before navigation survives the unload
+    signal: ctl ? ctl.signal : undefined,
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: tbNoteSaveBody(tbNotesGid, text, tbNotesUpdated)
-  })
-    .then(function (resp) {
-      return resp.text().then(function (body) { return tbNoteParse(resp.status, body); });
-    })
-    .then(function (reply) {
-      var server = tbNotesEl('tbNotesServer');
-      if (reply.kind === 'note') {
-        tbNotesUpdated = reply.updated;
-        server.style.display = 'none';
-        tbNotesSetStatus('Saved');
-      } else if (reply.kind === 'conflict') {
-        tbNotesUpdated = reply.updated;
-        server.textContent = reply.note;
-        server.style.display = '';
-        if (!reply.canEdit) {
-          tbNotesApplyMode('readonly');
-        }
-        tbNotesSetStatus('This note was changed on another device');
-      } else if (reply.error === 'subscribers_only') {
-        textEl.readOnly = true;
-        tbNotesEl('tbNotesSave').style.display = 'none';
-        tbNotesSetStatus('Your subscription has ended. You can read this note but not edit it.');
-        tbNotesShowLink('Renew to edit');
-      } else {
-        tbNotesSetStatus("Couldn't save the note. Please try again.");
-      }
-    })
-    .catch(function () { tbNotesSetStatus("Couldn't save the note. Please try again."); });
+  }).then(function (resp) {
+    return resp.text().then(function (body) { return tbNoteParse(resp.status, body); });
+  });
+  return Promise.race([req, timeout]).then(function (reply) {
+    clearTimeout(timer);
+    var server = tbNotesEl('tbNotesServer');
+    if (reply.kind === 'note') {
+      tbNotesUpdated = reply.updated;
+      tbNotesBase = text;
+      server.style.display = 'none';
+      tbNotesSetStatus('Saved');
+      return 'saved';
+    }
+    if (reply.kind === 'conflict') {
+      tbNotesUpdated = reply.updated; // user's text stays; the next save retries with it
+      server.textContent = reply.note;
+      server.style.display = '';
+      tbNotesSetStatus('This note was changed on another device');
+      return 'conflict';
+    }
+    if (reply.error === 'subscribers_only') {
+      // no stored note: plain subscriber-only line; stored note: lapsed-subscription line
+      tbNotesApplyMode(tbNotesBase === '' ? 'locked' : 'readonly');
+      tbNotesSetStatus('');
+      return 'locked';
+    }
+    tbNotesSetStatus(TB_NOTE_FAIL_MSG);
+    return 'failed';
+  }, function () {
+    clearTimeout(timer);
+    tbNotesSetStatus(TB_NOTE_FAIL_MSG);
+    return 'failed';
+  });
+}
+
+// Called at the top of submit(). Returns false when the move may be sent right now. Returns true
+// when it has taken over: it saves the note first and calls proceed() (the submit again) only if
+// the save worked. While it is pending, further clicks are ignored (latch), so one intent sends
+// one move. After a plain failure (network, 5xx, timeout) the NEXT click bypasses saving so a
+// broken notes endpoint can never block moves. After a conflict the next click retries the save.
+function tbNotesBeforeSubmit(proceed) {
+  if (tbNotesSubmitting) return true;
+  var decide = function () {
+    var cur = tbNotesEl('tbNotesText').value;
+    if (tbNoteSubmitAction(tbNotesEditable, cur, tbNotesBase, tbNotesBypass) === 'proceed') {
+      tbNotesSubmitting = false;
+      proceed();
+      return;
+    }
+    tbNotesSave().then(function (result) {
+      if (result === 'failed') tbNotesBypass = true;
+      tbNotesSubmitting = false;
+      if (result === 'saved' || result === 'locked') proceed();
+    });
+  };
+  if (tbNotesPending) { // a blur save is in flight: let it finish before deciding
+    tbNotesSubmitting = true;
+    tbNotesPending.then(decide);
+    return true;
+  }
+  if (tbNoteSubmitAction(tbNotesEditable, tbNotesEl('tbNotesText').value, tbNotesBase, tbNotesBypass) === 'proceed') {
+    return false;
+  }
+  tbNotesSubmitting = true;
+  decide();
+  return true;
 }
