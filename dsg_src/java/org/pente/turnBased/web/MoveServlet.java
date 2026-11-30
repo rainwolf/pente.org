@@ -589,6 +589,14 @@ public class MoveServlet extends HttpServlet {
                     } else if (game.getDPenteState() == TBGame.DPENTE_STATE_DECIDE &&
                             (game.getNumMoves() == 3 || game.getNumMoves() == 5)) {
                         log4j.debug("MoveServlet, handle swap2 decision at move " + game.getNumMoves());
+                        org.pente.game.GridState board = GridStateFactory.createGridState(game.getGame(), game);
+                        String shapeErr = org.pente.turnBased.Swap2DecisionShape.validate(
+                                moves, game.getNumMoves(), p -> board.getPosition(p) != 0);
+                        if (shapeErr != null) {
+                            log4j.error("MoveServlet, invalid swap2 decision " + moveStr + ": " + gid);
+                            handleError(request, response, shapeErr);
+                            return;
+                        }
                         boolean pass = moves[0] == 2 && game.getNumMoves() == 3;
                         // p2 wants to play as p1, or p1 wants to play as p2
                         boolean swap = (moves[0] == 0 && game.getNumMoves() == 3) ||
