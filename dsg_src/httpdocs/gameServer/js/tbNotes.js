@@ -128,6 +128,21 @@ function tbNotesLoad() {
     .catch(function () { tbNotesHideBox(); });
 }
 
+// Read-only entry point for finished-game pages: shows the viewer's own note only for a 200 with a
+// non-empty note. Every other outcome leaves the box hidden. No save, blur or input wiring.
+function tbNotesViewInit(gid) {
+  return fetch('/gameServer/tb/note?gid=' + gid, { credentials: 'same-origin', cache: 'no-store' })
+    .then(function (resp) {
+      return resp.text().then(function (body) { return tbNoteParse(resp.status, body); });
+    })
+    .then(function (reply) {
+      if (reply.kind !== 'note' || reply.note === '') return;
+      tbNotesEl('tbNotesViewText').textContent = reply.note;
+      tbNotesEl('tbNotesViewBox').style.display = '';
+    })
+    .catch(function () {});
+}
+
 function tbNotesOnInput() {
   tbNotesBypass = false; // new edits deserve a fresh save attempt
 }
