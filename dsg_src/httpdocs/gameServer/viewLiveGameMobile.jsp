@@ -97,8 +97,8 @@
    String messageAuthors = "";
    boolean showMessages = false;
    DSGPlayerData meData = dsgPlayerStorer.loadPlayer(me);
-   tbNotesSeat = game.getPlayer1Data().getUserID() == meData.getPlayerID() ||
-      game.getPlayer2Data().getUserID() == meData.getPlayerID();
+   tbNotesSeat = turnBased && (game.getPlayer1Data().getUserID() == meData.getPlayerID() ||
+      game.getPlayer2Data().getUserID() == meData.getPlayerID());
 
    if (turnBased &&
       (game.getPlayer1Data().getUserID() == meData.getPlayerID() ||
@@ -206,7 +206,7 @@
                      <div style="font-size:11px; color:#666; margin-top:2px;">Only you can see them.</div>
                   </div>
                   <script src="/gameServer/js/tbNotes.js?v=<%= new java.io.File(String.valueOf(application.getRealPath("/gameServer/js/tbNotes.js"))).lastModified() %>"></script>
-                  <script>tbNotesViewInit(<%= game.getGid() %>);</script>
+                  <script>if (window.tbNotesViewInit) tbNotesViewInit(<%= game.getGid() %>);</script>
                   <% } %>
                   <br>
                   <% if (gameId == GridStateFactory.TB_GO) { %>
