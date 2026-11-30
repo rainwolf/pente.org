@@ -307,5 +307,30 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   eq(e.calls.length, 1);
   eq(e.els.tbNotesStatus.textContent, 'Notes can be at most 2000 characters.');
 
+  // read-only view init
+  async function view(resp) {
+    const e = makeEnv([resp]);
+    ['tbNotesViewBox', 'tbNotesViewText'].forEach(id => { e.els[id] = makeEl(); });
+    e.els.tbNotesViewBox.style.display = 'none';
+    await e.ctx.tbNotesViewInit(9);
+    return e;
+  }
+  e = await view([200, '{"note":"<b>hi</b>","canEdit":false,"updated":3}']);
+  eq(e.els.tbNotesViewBox.style.display, '');
+  eq(e.els.tbNotesViewText.textContent, '<b>hi</b>');
+  eq(e.calls.length, 1);
+  eq(e.calls[0].url, '/gameServer/tb/note?gid=9');
+  eq(e.calls[0].opts.method, undefined);
+  eq(e.els.tbNotesViewText.listeners, {});
+  eq(e.els.tbNotesViewBox.listeners, {});
+  for (const bad of [[200, '{"note":"","canEdit":true,"updated":null}'], [403, '{"error":"not_player"}'],
+    [404, '{"error":"no_game"}'], [200, '<html>login</html>'],
+    () => Promise.reject(new Error('net'))]) {
+    e = await view(bad);
+    eq(e.els.tbNotesViewBox.style.display, 'none');
+    eq(e.els.tbNotesViewText.textContent, '');
+    eq(e.calls.length, 1);
+  }
+
   console.log('OK: tbNotes ' + n + ' assertions');
 })().catch(err => { console.error(err); process.exit(1); });

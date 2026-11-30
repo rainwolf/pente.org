@@ -44,6 +44,7 @@ Checks in this order: gid → game exists → seated → subscriber → length �
 - Any reply that is not parseable JSON with the fields above (404 HTML before deploy, 200 login page on expired session) → hide Notes / show generic error; never crash.
 - Notes are available only when the viewer is p1 or p2 of the TB game.
 - Web: an always-visible notes box; autosave on blur and before a move is submitted; no Save button. A failed save blocks the move once (the next Submit sends it without saving); a 409 does not bypass, the next Submit retries the save with the user's text. Save requests time out after about 5 s.
+- Web finished-game viewer (`viewLiveGameMobile.jsp`): read-only display of the viewer's own note, only when p1/p2 and GET is 200 with a non-empty note; every other reply (403, 404, non-JSON, network error, empty note) leaves it hidden. Never saves.
 - Mobile apps: the notes icon is always the normal icon (no lock) and is tinted orange when a note exists. The non-subscriber prompt explains what notes are for.
 - Subscriber → editable panel + Save. Not subscriber + stored note → read-only + "Renew to edit". Not subscriber + no note → subscribers-only prompt.
 - 409 → show "This note was changed on another device", show the server text, keep the user's unsaved text available (not discarded), and adopt the server `updated` so the next save can succeed.

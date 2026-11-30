@@ -68,6 +68,7 @@
 
    String setStatus = "";
    String otherGame = "";
+   boolean tbNotesSeat = false; // real seat check by player id: parents of kids are excluded
    if (turnBased) {
       TBSet set = tbGame.getTbSet();
       if (set.isDraw()) {
@@ -96,6 +97,8 @@
    String messageAuthors = "";
    boolean showMessages = false;
    DSGPlayerData meData = dsgPlayerStorer.loadPlayer(me);
+   tbNotesSeat = game.getPlayer1Data().getUserID() == meData.getPlayerID() ||
+      game.getPlayer2Data().getUserID() == meData.getPlayerID();
 
    if (turnBased &&
       (game.getPlayer1Data().getUserID() == meData.getPlayerID() ||
@@ -196,6 +199,15 @@
                   <br>
                   <br>
                   <div id="messageBox" style="width:550px; height:auto; background: #cf9;"></div>
+                  <% if (tbNotesSeat) { %>
+                  <div id="tbNotesViewBox" style="display:none; width:550px; margin-top:10px;">
+                     <div style="font-weight:bold; margin-bottom:4px;">Your private notes</div>
+                     <div id="tbNotesViewText" style="box-sizing:border-box; max-height:200px; overflow:auto; white-space:pre-wrap; word-wrap:break-word; padding:6px; font:13px/1.35 Verdana, Arial, Helvetica, sans-serif; border:1px solid #999; border-radius:3px; background:#f2f2f2; color:#444;"></div>
+                     <div style="font-size:11px; color:#666; margin-top:2px;">Only you can see them.</div>
+                  </div>
+                  <script src="/gameServer/js/tbNotes.js?v=<%= new java.io.File(String.valueOf(application.getRealPath("/gameServer/js/tbNotes.js"))).lastModified() %>"></script>
+                  <script>tbNotesViewInit(<%= game.getGid() %>);</script>
+                  <% } %>
                   <br>
                   <% if (gameId == GridStateFactory.TB_GO) { %>
                   <a class="boldbuttons" href="javascript:reDrawTerritories();"

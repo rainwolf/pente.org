@@ -111,6 +111,14 @@ Upsert on save (`insert ... on duplicate key update`). Empty text deletes the ro
   box plus "Notes are a subscriber-only feature." with a Subscribe link. Never blocks a move.
 - 2000 character limit, plain text (rendered via `.value`/`.textContent` only).
 
+### Web, finished-game viewer (`viewLiveGameMobile.jsp`)
+
+- Read-only "Your private notes" box under the message box, shown only for a TB game when the
+  viewer is p1 or p2 (seat check by player id; kid parents excluded) and GET returns 200 with a
+  non-empty note. Any game state. Hidden otherwise (no subscribe line, no editing, no save). Not
+  shown on `viewLiveGame.jsp` (applet) or `viewLiveGameEmbed.jsp` (forum iframes). Script entry
+  point: `tbNotesViewInit(gid)` in `tbNotes.js`.
+
 ### iOS and Android
 
 Same three states as web, using the same endpoint, in the TB board screen only. Subscriber gate in
