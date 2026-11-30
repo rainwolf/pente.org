@@ -92,6 +92,15 @@
 %>
 
 <%@ include file="../begin.jsp" %>
+<%
+   long signupCheckPid = 0;
+   if (me != null) {
+      DSGPlayerData signupCheckPlayer = dsgPlayerStorer.loadPlayer(me);
+      if (signupCheckPlayer != null) {
+         signupCheckPid = signupCheckPlayer.getPlayerID();
+      }
+   }
+%>
 
 <table border="0" cellpadding="0" cellspacing="0" width="100%">
    <tr>
@@ -121,14 +130,16 @@
                Tourney t = tourneyStorer.getTourney(d.getEventID());
                boolean live = !t.isTurnBased();
                if (t.getNumRounds() > 0) { %>
-         <b><a href="statusRound.jsp?eid=<%= t.getEventID() %>&round=<%= t.getNumRounds() %>">
-            <% int numPlayers = tourneyStorer.getTourneyPlayerPids(d.getEventID()).size(); %>
+            <% List<Long> rosterPids = tourneyStorer.getTourneyPlayerPids(d.getEventID());
+               int numPlayers = rosterPids.size(); %>
+         <b><%= SignupCheck.webMark(SignupCheck.isRegistered(rosterPids, signupCheckPid), true) %><a href="statusRound.jsp?eid=<%= t.getEventID() %>&round=<%= t.getNumRounds() %>">
             <%= t.getName() %>
          </a> (<%=(live ? "Live" : "Turn-Based")%> tournament</b>, round: <%=t.getNumRounds()%>, <%=numPlayers%>
          player<%=numPlayers==1?"":"s"%><b>)</b><br>
             <% } else { %>
-         <b><a href="status.jsp?eid=<%= t.getEventID() %>">
-            <% int numPlayers = tourneyStorer.getTourneyPlayerPids(d.getEventID()).size(); %>
+            <% List<Long> rosterPids = tourneyStorer.getTourneyPlayerPids(d.getEventID());
+               int numPlayers = rosterPids.size(); %>
+         <b><%= SignupCheck.webMark(SignupCheck.isRegistered(rosterPids, signupCheckPid), false) %><a href="status.jsp?eid=<%= t.getEventID() %>">
             <%= t.getName() %>
          </a> (<%=(live ? "Live" : "Turn-Based")%> tournament, </b> <%=numPlayers%>
          player<%=numPlayers==1?"":"s"%><b>)</b><br>
@@ -155,8 +166,9 @@
                Tourney d = (Tourney) it.next();
                Tourney t = tourneyStorer.getTourney(d.getEventID());
                 boolean live = !t.isTurnBased();%>
-         <b><a href="tournamentConfirm.jsp?eid=<%= t.getEventID() %>">
-            <% int numPlayers = tourneyStorer.getTourneyPlayerPids(d.getEventID()).size(); %>
+            <% List<Long> rosterPids = tourneyStorer.getTourneyPlayerPids(d.getEventID());
+               int numPlayers = rosterPids.size(); %>
+         <b><%= SignupCheck.webMark(SignupCheck.isRegistered(rosterPids, signupCheckPid), false) %><a href="tournamentConfirm.jsp?eid=<%= t.getEventID() %>">
             <%= t.getName() %>
          </a> (<%=(live ? "Live" : "Turn-Based")%> tournament, </b> <%=numPlayers%>
          player<%=numPlayers==1?"":"s"%><b>)</b><br>

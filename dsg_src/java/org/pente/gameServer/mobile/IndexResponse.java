@@ -6,6 +6,7 @@ import org.pente.gameServer.core.DSGPlayerData;
 import org.pente.gameServer.core.DSGPlayerGameData;
 import org.pente.gameServer.core.DSGPlayerStoreException;
 import org.pente.gameServer.core.DSGPlayerStorer;
+import org.pente.gameServer.tourney.SignupCheck;
 import org.pente.gameServer.tourney.Tourney;
 import org.pente.gameServer.tourney.TourneyStorer;
 import org.pente.kingOfTheHill.CacheKOTHStorer;
@@ -244,15 +245,18 @@ public class IndexResponse {
          */
         public final int status;
         public final String date;
+        /** True when the requesting player is on this tournament's roster (getTourneyPlayerPids). */
+        public final boolean registered;
 
         TournamentEntry(String name, long eventId, int numRounds,
-                        String gameName, int status, String date) {
+                        String gameName, int status, String date, boolean registered) {
             this.name = name;
             this.eventId = eventId;
             this.numRounds = numRounds;
             this.gameName = gameName;
             this.status = status;
             this.date = date;
+            this.registered = registered;
         }
     }
 
@@ -656,13 +660,15 @@ public class IndexResponse {
 
         private List<TournamentEntry> buildTournaments(DateFormat dateFormat) throws Throwable {
             List<TournamentEntry> result = new ArrayList<>();
+            long myPid = playerData.getPlayerID();
             for (Tourney tmp : upcomingTournies) {
                 Tourney t = tourneyStorer.getTourney(tmp.getEventID());
                 result.add(new TournamentEntry(
                         t.getName(), t.getEventID(), t.getNumRounds(),
                         (t.isTurnBased() ? "tb-" : "") + GridStateFactory.getGameName(t.getGame()),
                         1,
-                        dateFormat.format(t.getSignupEndDate())
+                        dateFormat.format(t.getSignupEndDate()),
+                        SignupCheck.isRegistered(tourneyStorer.getTourneyPlayerPids(t.getEventID()), myPid)
                 ));
             }
             for (Tourney tmp : currentTournies) {
@@ -671,7 +677,8 @@ public class IndexResponse {
                         t.getName(), t.getEventID(), t.getNumRounds(),
                         (t.isTurnBased() ? "tb-" : "") + GridStateFactory.getGameName(t.getGame()),
                         t.getNumRounds() == 0 ? 2 : 3,
-                        dateFormat.format(t.getStartDate())
+                        dateFormat.format(t.getStartDate()),
+                        SignupCheck.isRegistered(tourneyStorer.getTourneyPlayerPids(t.getEventID()), myPid)
                 ));
             }
             return result;

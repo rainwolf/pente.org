@@ -268,6 +268,14 @@
         </java>
         <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
             <classpath refid="test-classpath"/>
+            <arg value="org.pente.gameServer.tourney.test.SignupCheckTest"/>
+        </java>
+        <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
+            <classpath refid="test-classpath"/>
+            <arg value="org.pente.gameServer.mobile.test.IndexResponseTournamentRegisteredTest"/>
+        </java>
+        <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
+            <classpath refid="test-classpath"/>
             <arg value="org.pente.game.test.TombstoneStateTest"/>
         </java>
         <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
