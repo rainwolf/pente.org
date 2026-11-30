@@ -96,11 +96,20 @@ Upsert on save (`insert ... on duplicate key update`). Empty text deletes the ro
 
 ### Web (`mobileGame.jsp`)
 
-- Notes button near the message box, shown only to seated players.
-- Subscriber: opens a textarea panel loaded via GET, Save button POSTs, shows "Saved" / error.
-- Lapsed with an existing note: panel opens read-only with a "Renew to edit" link to subscriptions.
-- Non-subscriber without a note: button links to `/gameServer/subscriptions` with a one-line
-  "Private notes are for subscribers" message (web has no prompt to reuse). **Controller's call.**
+- Always-visible fixed-height notes box in the right-hand column under the game info, seated
+  players only (no Notes button, no Save button). On narrow windows the columns stack and the box
+  wraps below the board. Placeholder: "Private notes for this game. Only you can see them."
+- Loaded via GET on page load. If GET fails or is not JSON (404, login page) the box is hidden.
+- Saving is automatic: `submit()` POSTs the note first when the text changed since the last
+  load/save, then continues the move; the textarea also saves on blur when changed (so finished
+  games and off-turn edits are saved). A quiet status line shows "Saved" or the error.
+- Failed save on submit: the move is not sent and the text stays; the next submit click sends the
+  move without saving again (a broken notes endpoint never blocks moves) until the text is edited.
+  409: "This note was changed on another device", server text shown, user text kept, `updated` adopted.
+- Lapsed with an existing note: read-only box plus "Your subscription has ended. Renew to edit your
+  notes." with a link to `/gameServer/subscriptions`. Non-subscriber without a note: read-only empty
+  box plus "Notes are a subscriber-only feature." with a Subscribe link. Never blocks a move.
+- 2000 character limit, plain text (rendered via `.value`/`.textContent` only).
 
 ### iOS and Android
 
