@@ -1575,6 +1575,16 @@ public class MySQLTBGameStorer implements TBGameStorer {
     }
 
     public TBVacation getTBVacation(long pid) {
+        try {
+            return readTBVacation(pid);
+        } catch (SQLException sq) {
+            log4j.debug("Problem getting emergency time for " + pid + "\n" + sq);
+            return new TBVacation();
+        }
+    }
+
+    /** getTBVacation, but a database problem is thrown */
+    TBVacation readTBVacation(long pid) throws SQLException {
 
         Connection con = null;
         PreparedStatement stmt = null;
@@ -1584,48 +1594,43 @@ public class MySQLTBGameStorer implements TBGameStorer {
         TBVacation vacation = new TBVacation();
 
         try {
-            try {
 
-                con = dbHandler.getConnection();
+            con = dbHandler.getConnection();
 
-                stmt = con.prepareStatement(
-                        "select hoursLeft, lastPinch " +
-                                "from tb_emergency_time " +
-                                "where pid = ?");
-                stmt.setLong(1, pid);
-                result = stmt.executeQuery();
+            stmt = con.prepareStatement(
+                    "select hoursLeft, lastPinch " +
+                            "from tb_emergency_time " +
+                            "where pid = ?");
+            stmt.setLong(1, pid);
+            result = stmt.executeQuery();
 
-                if (result.next()) {
-                    Calendar now = Calendar.getInstance();
-                    int currentYear = now.get(Calendar.YEAR);
-                    Calendar storedLastPinch = Calendar.getInstance();
-                    lastPinchDate = getDate(result, 2);
-                    if (lastPinchDate != null) {
-                        storedLastPinch.setTime(lastPinchDate);
-                        int lastPinchYear = storedLastPinch.get(Calendar.YEAR);
+            if (result.next()) {
+                Calendar now = Calendar.getInstance();
+                int currentYear = now.get(Calendar.YEAR);
+                Calendar storedLastPinch = Calendar.getInstance();
+                lastPinchDate = getDate(result, 2);
+                if (lastPinchDate != null) {
+                    storedLastPinch.setTime(lastPinchDate);
+                    int lastPinchYear = storedLastPinch.get(Calendar.YEAR);
 
-                        if (lastPinchYear == currentYear) {
-                            hoursLeft = result.getInt(1);
-                        }
-                        vacation.setLastPinched(lastPinchDate);
+                    if (lastPinchYear == currentYear) {
+                        hoursLeft = result.getInt(1);
                     }
-                }
-
-                vacation.setHoursLeft(hoursLeft);
-            } finally {
-                if (result != null) {
-                    result.close();
-                }
-                if (stmt != null) {
-                    stmt.close();
-                }
-                if (con != null) {
-                    dbHandler.freeConnection(con);
+                    vacation.setLastPinched(lastPinchDate);
                 }
             }
 
-        } catch (SQLException sq) {
-            log4j.debug("Problem getting emergency time for " + pid + "\n" + sq);
+            vacation.setHoursLeft(hoursLeft);
+        } finally {
+            if (result != null) {
+                result.close();
+            }
+            if (stmt != null) {
+                stmt.close();
+            }
+            if (con != null) {
+                dbHandler.freeConnection(con);
+            }
         }
 
         return vacation;
@@ -1633,35 +1638,43 @@ public class MySQLTBGameStorer implements TBGameStorer {
 
 
     public void storeTBVacation(long pid, TBVacation vacation) {
+        try {
+            writeTBVacation(pid, vacation);
+        } catch (SQLException sq) {
+            log4j.debug("Problem storeTBVacation emergency time for " + pid + "\n" + sq);
+        }
+    }
+
+    /** storeTBVacation, but throws when the row was not written (a problem after the write is only logged) */
+    void writeTBVacation(long pid, TBVacation vacation) throws SQLException {
 
         Connection con = null;
         PreparedStatement stmt = null;
 
         try {
+
+            con = dbHandler.getConnection();
+
+            stmt = con.prepareStatement(
+                    "insert into tb_emergency_time " +
+                            "(pid, hoursLeft, lastPinch) " +
+                            "values(?, ?, ?) ON DUPLICATE KEY UPDATE hoursLeft=VALUES(hoursLeft), lastPinch=VALUES(lastPinch)");
+            stmt.setLong(1, pid);
+            stmt.setInt(2, vacation.getHoursLeft());
+            stmt.setTimestamp(3, new Timestamp(vacation.getLastPinched().getTime()));
+            stmt.executeUpdate();
+
+        } finally {
             try {
-
-                con = dbHandler.getConnection();
-
-                stmt = con.prepareStatement(
-                        "insert into tb_emergency_time " +
-                                "(pid, hoursLeft, lastPinch) " +
-                                "values(?, ?, ?) ON DUPLICATE KEY UPDATE hoursLeft=VALUES(hoursLeft), lastPinch=VALUES(lastPinch)");
-                stmt.setLong(1, pid);
-                stmt.setInt(2, vacation.getHoursLeft());
-                stmt.setTimestamp(3, new Timestamp(vacation.getLastPinched().getTime()));
-                stmt.executeUpdate();
-
-            } finally {
                 if (stmt != null) {
                     stmt.close();
                 }
                 if (con != null) {
                     dbHandler.freeConnection(con);
                 }
+            } catch (SQLException sq) {
+                log4j.debug("Problem closing after storeTBVacation for " + pid + "\n" + sq);
             }
-
-        } catch (SQLException sq) {
-            log4j.debug("Problem storeTBVacation emergency time for " + pid + "\n" + sq);
         }
     }
 

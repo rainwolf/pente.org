@@ -11,6 +11,7 @@ import org.pente.message.DSGMessageStoreException;
 import org.pente.message.DSGMessageStorer;
 import org.pente.notifications.NotificationServer;
 
+import java.sql.SQLException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -762,7 +763,7 @@ public class CacheTBStorer implements TBGameStorer, TourneyListener {
     }
 
 
-    private Date newTimeout(long pid) {
+    private synchronized Date newTimeout(long pid) {
         TBVacation vacation = getTBVacation(pid);
         if (vacation != null) {
             Date lastPinched = vacation.getLastPinched();
@@ -804,7 +805,7 @@ public class CacheTBStorer implements TBGameStorer, TourneyListener {
         pente_cache.hput(RedisConnectionManager.PID_TO_TB_VACATION, pid, vacation);
     }
 
-    public TBVacation getTBVacation(long pid) {
+    public synchronized TBVacation getTBVacation(long pid) {
         TBVacation vacation = pente_cache.hget(RedisConnectionManager.PID_TO_TB_VACATION, pid);
         if (vacation == null) {
             vacation = baseStorer.getTBVacation(pid);
@@ -824,13 +825,38 @@ public class CacheTBStorer implements TBGameStorer, TourneyListener {
         return vacation;
     }
 
-    public void addExtraTBVacationDays(long pid, int extraDays) {
+    public synchronized void addExtraTBVacationDays(long pid, int extraDays) {
         TBVacation vacation = getTBVacation(pid);
         if (vacation != null) {
             normaliseForExtraDays(vacation, System.currentTimeMillis());
             int hoursLeft = vacation.getHoursLeft();
             vacation.setHoursLeft(hoursLeft + 24 * extraDays);
             storeTBVacation(pid, vacation);
+        }
+    }
+
+    /**
+     * Adds days, or takes them back when negative (never below zero). Unlike addExtraTBVacationDays it reads the
+     * database, not the cache, and throws when the change was not stored.
+     */
+    public synchronized void changeTBVacationDays(long pid, int days) throws TBStoreException {
+        MySQLTBGameStorer db = (MySQLTBGameStorer) baseStorer;
+        try {
+            TBVacation vacation = db.readTBVacation(pid);
+            normaliseForExtraDays(vacation, System.currentTimeMillis());
+            vacation.setHoursLeft(Math.max(0, vacation.getHoursLeft() + 24 * days));
+            try {
+                db.writeTBVacation(pid, vacation);
+            } catch (SQLException e) {
+                // the row may have been written before the connection broke: a retry would then change it twice
+                TBVacation stored = db.readTBVacation(pid);
+                if (stored.getHoursLeft() != vacation.getHoursLeft() || stored.getLastPinched() == null) {
+                    throw e;
+                }
+            }
+            pente_cache.hput(RedisConnectionManager.PID_TO_TB_VACATION, pid, vacation);
+        } catch (SQLException e) {
+            throw new TBStoreException("changing vacation days of " + pid + " failed", e);
         }
     }
 
