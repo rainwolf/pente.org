@@ -12,7 +12,7 @@
    <tr>
       <td>
          <font face="Verdana, Arial, Helvetica, sans-serif" size="2">
-            <%= request.getParameter("forgotPasswordName") %>, your password has been
+            <%= org.pente.gameServer.client.web.HtmlEscape.html(request.getParameter("forgotPasswordName")) %>, your password has been
             sent to the email address stored with your profile. Once you receive your
             password, you can <b><a href="<%= request.getContextPath() %>/gameServer/login.jsp">login</a></b>.
             <% if (request.getParameter("emailValid") != null) { %>

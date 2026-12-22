@@ -94,7 +94,7 @@
                if (error != null) { %>
 
             <b><font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="#8b0000">
-               Error: <%= error %>
+               Error: <%= org.pente.gameServer.client.web.HtmlEscape.html(error) %>
             </font></b>
 
             <%

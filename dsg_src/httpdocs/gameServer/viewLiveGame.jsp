@@ -188,7 +188,7 @@
             <param name="setStatus" value="<%= setStatus %>">
             <param name="otherGame" value="<%= otherGame %>">
             <param name="attach" value="<%= attach %>">
-            <param name="color" value="<%= color %>">
+            <param name="color" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(color) %>">
             <% if (gameId == GridStateFactory.DPENTE || gameId == GridStateFactory.SPEED_DPENTE) { %>
             <param name="dPenteState" value="<%= TBGame.DPENTE_STATE_DECIDED %>">
             <param name="dPenteSwap" value="<%= game.didPlayersSwap() ? "true" : "false" %>">
@@ -229,7 +229,7 @@
                       setStatus="<%= setStatus %>"
                       otherGame="<%= otherGame %>"
                       attach="<%= attach %>"
-                      color="<%= color %>"
+                      color="<%= org.pente.gameServer.client.web.HtmlEscape.html(color) %>"
                   <% if (gameId == GridStateFactory.DPENTE || gameId == GridStateFactory.SPEED_DPENTE) { %>
                       dPenteState="<%= TBGame.DPENTE_STATE_DECIDED %>"
                       dPenteSwap="<%= game.didPlayersSwap() ? "true" : "false" %>"

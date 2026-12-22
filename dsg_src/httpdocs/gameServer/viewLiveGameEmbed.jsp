@@ -389,7 +389,7 @@ for( int i = 0; i < game.getNumMoves(); i++ ) {
       }
       if (currentMove !== -1) {
          var cell = document.getElementById('' + currentMove);
-         cell.style.background = '<%=color%>';
+         cell.style.background = '<%= org.pente.gameServer.client.web.HtmlEscape.script(color) %>';
       }
       currentMove = newMove;
    }
@@ -397,7 +397,7 @@ for( int i = 0; i < game.getNumMoves(); i++ ) {
    function boardClick(e) {
       if (currentMove !== -1) {
          var cell = document.getElementById('' + currentMove);
-         cell.style.background = '<%=color%>';
+         cell.style.background = '<%= org.pente.gameServer.client.web.HtmlEscape.script(color) %>';
       }
       currentMove = -1;
       var rect = boardCanvas.getBoundingClientRect();

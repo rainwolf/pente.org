@@ -19,7 +19,7 @@
       <td>
          <br>
          <font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="<%= textColor2 %>">
-            <b>Sending password failed: <%= forgotPasswordError %>
+            <b>Sending password failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(forgotPasswordError) %>
             </b>
          </font>
       </td>

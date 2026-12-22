@@ -78,7 +78,7 @@
    --%>
    <jive:i18n key="delete.topic_confirm">
       <jive:arg>
-         <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="$threadID" />"
+         <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="$threadID" escape="true" />"
             target="_blank"
          ><ww:property value="thread/name"/></a>
       </jive:arg>
@@ -99,7 +99,7 @@
    --%>
    <jive:i18n key="delete.message_confirm">
       <jive:arg>
-         <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="$threadID" />&messageID=<ww:property value="message/ID" />#<ww:property value="message/ID" />"
+         <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="$threadID" escape="true" />&messageID=<ww:property value="message/ID" />#<ww:property value="message/ID" />"
             target="_blank"
          ><ww:property value="message/subject"/></a>
       </jive:arg>
@@ -110,8 +110,8 @@
 <br><br>
 
 <form action="delete!execute.jspa" name="deleteform">
-   <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
-   <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+   <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
+   <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
    <input type="hidden" name="messageID" value="<ww:property value="messageID" />">
 
    <ww:if test="isThreadDeletion == true">

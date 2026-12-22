@@ -107,7 +107,7 @@
    </script>
 
    <form
-      action="attach!execute.jspa?forumID=<ww:property value="$forumID" /><ww:if test="$threadID">&threadID=<ww:property value="$threadID" /></ww:if><ww:if test="$messageID">&messageID=<ww:property value="$messageID" /></ww:if>&reply=<ww:property value="reply" />"
+      action="attach!execute.jspa?forumID=<ww:property value="$forumID" escape="true" /><ww:if test="$threadID">&threadID=<ww:property value="$threadID" escape="true" /></ww:if><ww:if test="$messageID">&messageID=<ww:property value="$messageID" escape="true" /></ww:if>&reply=<ww:property value="reply" />"
       method="post" enctype="multipart/form-data" onsubmit="return isClicked();">
 
       <% // Get the action for this view.

@@ -47,8 +47,8 @@
 <br>
 
 <form action="move!execute.jspa" name="moveform">
-   <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
-   <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+   <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
+   <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
 
    <ww:if test="hasErrorMessages == true">
     <span class="jive-error-text">

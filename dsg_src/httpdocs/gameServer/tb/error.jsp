@@ -6,7 +6,7 @@
 
 <% String error = (String) request.getAttribute("error"); %>
 
-Error: <%= error %>
+Error: <%= org.pente.gameServer.client.web.HtmlEscape.html(error) %>
 
 <br>
 

@@ -17,7 +17,7 @@
 
 
 <% String pg = request.getParameter("pageWidth");
-   if (pg == null) {
+   if (pg == null || !pg.matches("\\d+%?")) {
       pg = "1024";
    }
    String c = request.getParameter("current");

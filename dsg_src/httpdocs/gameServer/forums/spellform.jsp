@@ -121,12 +121,12 @@
 
    <form action="spell!execute.jspa" method="post" name="postform" onsubmit="return checkPost();">
 
-      <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
+      <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
       <ww:if test="$threadID">
-         <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+         <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
       </ww:if>
       <ww:if test="$messageID">
-         <input type="hidden" name="messageID" value="<ww:property value="$messageID" />">
+         <input type="hidden" name="messageID" value="<ww:property value="$messageID" escape="true" />">
       </ww:if>
       <input type="hidden" name="reply" value="<ww:property value="reply" />">
 
@@ -155,7 +155,7 @@
                                 <span class="jive-subject">
                                 <%-- Subject: XXX --%>
                                 <jive:i18n key="global.subject"/><jive:i18n key="global.colon"/>
-                                <ww:property value="subject"/>
+                                <ww:property value="subject" escape="true"/>
                                 </span>
                             </td>
                         </tr>
@@ -163,7 +163,7 @@
                             <td style="border-top: 1px #ccc solid;">
                                 <br>
                                 <span class="jive-body">
-                                <ww:property value="body"/>
+                                <ww:property value="body" id="checkedBody"><%-- keep only the markup of the spell checker --%><%= String.valueOf(pageContext.getAttribute("checkedBody")).replaceAll("<(?!(?:span class=\"jive-spell-error(?:-current)?\"|/span|br)>)", "&lt;") %></ww:property>
                                 </span>
                                 <br><br>
                             </td>

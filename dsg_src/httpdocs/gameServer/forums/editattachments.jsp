@@ -58,12 +58,12 @@
    <jive:i18n key="editattach.no_files_attached_to_message"/>
 
    <form action="thread.jspa">
-      <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
+      <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
       <ww:if test="$threadID">
-         <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+         <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
       </ww:if>
       <ww:if test="$messageID">
-         <input type="hidden" name="messageID" value="<ww:property value="$messageID" />">
+         <input type="hidden" name="messageID" value="<ww:property value="$messageID" escape="true" />">
       </ww:if>
 
       <input type="submit" name="" value="<jive:i18n key="attach.go_back_to_message" />">
@@ -118,14 +118,14 @@
                    border="0">
             </td>
             <td>
-                <a href="<%= request.getContextPath() %>/servlet/JiveServlet/download/<ww:property value="$forumID" />-<ww:property value="$threadID" />-<ww:property value="$messageID" />-<ww:property value="ID" />/<ww:property value="name" />"
+                <a href="<%= request.getContextPath() %>/servlet/JiveServlet/download/<ww:property value="$forumID" escape="true" />-<ww:property value="$threadID" escape="true" />-<ww:property value="$messageID" escape="true" />-<ww:property value="ID" />/<ww:property value="name" />"
                 ><ww:property value="name"/></a>
             </td>
             <td>
                 <ww:property value="@byteFormatter/format(size)"/>
             </td>
             <td align="center">
-                <a href="editattach!delete.jspa?forumID=<ww:property value="$forumID" /><ww:if test="$threadID">&threadID=<ww:property value="$threadID" /></ww:if><ww:if test="$messageID">&messageID=<ww:property value="$messageID" /></ww:if>&attachID=<ww:property value="ID" />"
+                <a href="editattach!delete.jspa?forumID=<ww:property value="$forumID" escape="true" /><ww:if test="$threadID">&threadID=<ww:property value="$threadID" escape="true" /></ww:if><ww:if test="$messageID">&messageID=<ww:property value="$messageID" escape="true" /></ww:if>&attachID=<ww:property value="ID" />"
                 ><img src="images/delete-16x16.gif" width="16" height="16" border="0"></a>
             </td>
         </tr>
@@ -150,7 +150,7 @@
       </jive:i18n>
 
       <form
-         action="editattach!execute.jspa?forumID=<ww:property value="$forumID" /><ww:if test="$threadID">&threadID=<ww:property value="$threadID" /></ww:if><ww:if test="$messageID">&messageID=<ww:property value="$messageID" /></ww:if>"
+         action="editattach!execute.jspa?forumID=<ww:property value="$forumID" escape="true" /><ww:if test="$threadID">&threadID=<ww:property value="$threadID" escape="true" /></ww:if><ww:if test="$messageID">&messageID=<ww:property value="$messageID" escape="true" /></ww:if>"
          method="post" enctype="multipart/form-data" onsubmit="return isClicked();">
 
          <br>
@@ -192,12 +192,12 @@
 
       <br>
       <form action="thread.jspa">
-         <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
+         <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
          <ww:if test="$threadID">
-            <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+            <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
          </ww:if>
          <ww:if test="$messageID">
-            <input type="hidden" name="messageID" value="<ww:property value="$messageID" />">
+            <input type="hidden" name="messageID" value="<ww:property value="$messageID" escape="true" />">
          </ww:if>
             <%-- Go Back to Message --%>
          <input type="submit" name="doCancel" value="<jive:i18n key="attach.go_back_to_message" />">

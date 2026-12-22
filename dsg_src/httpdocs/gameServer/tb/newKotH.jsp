@@ -104,7 +104,7 @@
    <tr>
       <td>
          <b><font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="#8b0000">
-            Creating set failed: <%= error %>
+            Creating set failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(error) %>
          </font></b>
       </td>
    </tr>
@@ -129,8 +129,8 @@
                   <td>
                      <font face="Verdana, Arial, Helvetica, sans-serif" size="2">
                         <input type="text" name="invitee" size="10"
-                               maxlength="10" value="<%= invitee %>" disabled="true">
-                        <input type="hidden" name="invitee" value="<%= invitee %>">
+                               maxlength="10" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(invitee) %>" disabled="true">
+                        <input type="hidden" name="invitee" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(invitee) %>">
                      </font>
                   </td>
                </tr>
@@ -155,10 +155,10 @@
                      </font>
 
                      <script type="text/javascript">
-                        SelectElement(<%=request.getParameter("game") %>);
+                        SelectElement(<%= org.pente.gameServer.client.web.HtmlEscape.number(request.getParameter("game"), "null") %>);
                      </script>
 
-                     <input type="hidden" name="game" value="<%= request.getParameter("game") %>">
+                     <input type="hidden" name="game" value="<%= org.pente.gameServer.client.web.HtmlEscape.number(request.getParameter("game"), "null") %>">
 
                   </td>
                </tr>

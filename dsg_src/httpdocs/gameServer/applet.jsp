@@ -128,7 +128,7 @@
             <param name="password" value="<%= password %>">
             <% } %>
             <% if (guest != null) { %>
-            <param name="guest" value="<%= guest %>">
+            <param name="guest" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(guest) %>">
             <% } %>
             <param name="gameServerPort" value="<%= port %>">
             <param name="background" value="<%= appletBack %>">
@@ -150,7 +150,7 @@
                       password="<%= password %>"
                   <% } %>
                   <% if (guest != null) { %>
-                      guest="<%= guest %>"
+                      guest="<%= org.pente.gameServer.client.web.HtmlEscape.html(guest) %>"
                   <% } %>
                       gameServerPort="<%= port %>"
                       background="<%= appletBack %>"
@@ -183,7 +183,7 @@
             <% } %>
 
             <% if (guest != null) { %>
-            <param name="guest" value="<%= guest %>">
+            <param name="guest" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(guest) %>">
             <% } %>
 
             <param name="gameServerPort" value="<%= port %>">

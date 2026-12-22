@@ -19,7 +19,7 @@
    }
    if (giftee != null) {
 %>
-<h3> Subscribe <%=gifter.equals("") ? "" : giftee%> to Pente.org </h3>
+<h3> Subscribe <%= gifter.equals("") ? "" : org.pente.gameServer.client.web.HtmlEscape.html(giftee) %> to Pente.org </h3>
 
 Pente.org is kept running on ads and player subscriptions! If you enjoy playing here please consider purchasing a subscription. The proceeds will be used to pay for server
 hosting, maintain security certificates, and to build a better and even more fun pente.org.<br>
@@ -76,7 +76,7 @@ hosting, maintain security certificates, and to build a better and even more fun
             <input type="hidden" name="hosted_button_id" value="9URT663NKHU6J">
             <%--
             --%>
-            <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+            <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
             <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_buynow_SM.gif" border="0"
                    name="submit" alt="PayPal - The safer, easier way to pay online!">
             <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
@@ -96,7 +96,7 @@ hosting, maintain security certificates, and to build a better and even more fun
     <input type="hidden" name="hosted_button_id" value="55C84W5NWFGPE">
 <%--
 --%>
-    <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+    <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
     <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_buynow_SM.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
     <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
     </form>
@@ -116,7 +116,7 @@ hosting, maintain security certificates, and to build a better and even more fun
             <input type="hidden" name="hosted_button_id" value="4XYGQWN5FNEDN">
             <%--
             --%>
-            <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+            <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
             <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_buynow_SM.gif" border="0"
                    name="submit" alt="PayPal - The safer, easier way to pay online!">
             <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
@@ -134,7 +134,7 @@ hosting, maintain security certificates, and to build a better and even more fun
     <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top">
     <input type="hidden" name="cmd" value="_s-xclick">
     <input type="hidden" name="hosted_button_id" value="XSXJJYYGAJB7G">
-    <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+    <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
     <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_buynow_SM.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
     <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
     </form>
@@ -158,7 +158,7 @@ hosting, maintain security certificates, and to build a better and even more fun
             <input type="hidden" name="cmd" value="_s-xclick">
             <input type="hidden" name="hosted_button_id" value="D7DCU23JAW26Q">
             <input type="hidden" name="on0" value="Vacation Deals">
-            <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+            <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
             <select name="os0">
                <option value="10 extra days">10 extra days 3,00 EUR</option>
                <option value="30 extra days">30 extra days 6,00 EUR</option>
@@ -193,7 +193,7 @@ hosting, maintain security certificates, and to build a better and even more fun
     <input type="hidden" name="cmd" value="_s-xclick">
     <%--
     --%>
-    <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+    <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
     <input type="hidden" name="hosted_button_id" value="QG7WMC8VA4V88">
     <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_buynow_SM.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
     <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
@@ -213,7 +213,7 @@ hosting, maintain security certificates, and to build a better and even more fun
     <input type="hidden" name="hosted_button_id" value="TVHV4XRQ9EHV2">
 <%--
 --%>
-    <input type="hidden" name="custom" value="<%=gifter + ";" + giftee%>"/>
+    <input type="hidden" name="custom" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(gifter + ";" + giftee) %>"/>
     <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_buynow_SM.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
     <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
     </form>

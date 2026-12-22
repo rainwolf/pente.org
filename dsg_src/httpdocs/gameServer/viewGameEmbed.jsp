@@ -122,11 +122,11 @@
                      <tr>
                         <td width="10%"></td>
                         <td width="45%" align="center">
-                           <b><%=whiteName%>
+                           <b><%= org.pente.gameServer.client.web.HtmlEscape.html(whiteName) %>
                            </b>
                         </td>
                         <td align="center" bgcolor="#000000">
-                           <b><font color="white"><%=blackName%>
+                           <b><font color="white"><%= org.pente.gameServer.client.web.HtmlEscape.html(blackName) %>
                            </font>
                            </b>
                         </td>
@@ -224,8 +224,8 @@ for( int i = 0; i < gameMoves.size(); i++ ) {
 <script type="text/javascript">
    var moves = [<%=moves.substring(0, moves.length() - 1)%>];
    var game = <%= 50 + (((gameId % 2) == 0)?gameId-1:gameId) %>;
-   var p1Name = "<%=whiteName%>";
-   var p2Name = "<%=blackName%>";
+   var p1Name = "<%= org.pente.gameServer.client.web.HtmlEscape.script(whiteName) %>";
+   var p2Name = "<%= org.pente.gameServer.client.web.HtmlEscape.script(blackName) %>";
    var rated = false;
 
    var gridSize = <%=gridSize%>;
@@ -274,7 +274,7 @@ for( int i = 0; i < gameMoves.size(); i++ ) {
       }
       if (currentMove != -1) {
          var cell = document.getElementById('' + currentMove);
-         cell.style.background = '<%=color%>';
+         cell.style.background = '<%= org.pente.gameServer.client.web.HtmlEscape.script(color) %>';
       }
       currentMove = newMove;
    }
@@ -282,7 +282,7 @@ for( int i = 0; i < gameMoves.size(); i++ ) {
    function boardClick(e) {
       if (currentMove != -1) {
          var cell = document.getElementById('' + currentMove);
-         cell.style.background = '<%=color%>';
+         cell.style.background = '<%= org.pente.gameServer.client.web.HtmlEscape.script(color) %>';
       }
       currentMove = -1;
       var rect = boardCanvas.getBoundingClientRect();

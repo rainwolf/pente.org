@@ -31,15 +31,7 @@
 
    private String safeSingleQuote(String s) {
 
-      StringBuffer sb = new StringBuffer(s);
-      for (int i = 0; i < sb.length(); i++) {
-         if (sb.charAt(i) == '\'') {
-            sb.insert(i, '\\');
-            i++;
-         }
-      }
-
-      return sb.toString();
+      return org.pente.gameServer.client.web.HtmlEscape.script(s);
    }
 
 
@@ -695,7 +687,7 @@
       int tabIdx = selectNames.length + 1;
 
       table[0][2].append("<b><font color=\"white\">Player 1 Name</font></b></td>");
-      table[0][3].append("<input type=\"text\" name=\"" + SimpleGameStorerSearchRequestFilterFormat.PLAYER_1_NAME_PARAM + "\" value=\"" + player1Name + "\" placeholder=\"comma-separated list/wildcards\" size=\"25\" tabindex=\"" + (tabIdx++) + "\">");
+      table[0][3].append("<input type=\"text\" name=\"" + SimpleGameStorerSearchRequestFilterFormat.PLAYER_1_NAME_PARAM + "\" value=\"" + org.pente.gameServer.client.web.HtmlEscape.html(player1Name) + "\" placeholder=\"comma-separated list/wildcards\" size=\"25\" tabindex=\"" + (tabIdx++) + "\">");
       table[0][3].append("&nbsp<select name=\"" + SimpleGameStorerSearchRequestFilterFormat.P1RATING_PARAM + "\" tabindex=\"" + (tabIdx++) + "\">");
       table[0][3].append("<option value=\"0\">0</option>");
       for (int i = 1600; i < 3000; i += 100) {
@@ -708,7 +700,7 @@
       table[0][3].append("</select>");
 
       table[1][2].append("<b><font color=\"white\">Player 2 Name</font></b>");
-      table[1][3].append("<input type=\"text\" name=\"" + SimpleGameStorerSearchRequestFilterFormat.PLAYER_2_NAME_PARAM + "\" value=\"" + player2Name + "\" placeholder=\"comma-separated list/wildcards\" size=\"25\" tabindex=\"" + (tabIdx++) + "\">");
+      table[1][3].append("<input type=\"text\" name=\"" + SimpleGameStorerSearchRequestFilterFormat.PLAYER_2_NAME_PARAM + "\" value=\"" + org.pente.gameServer.client.web.HtmlEscape.html(player2Name) + "\" placeholder=\"comma-separated list/wildcards\" size=\"25\" tabindex=\"" + (tabIdx++) + "\">");
       table[1][3].append("&nbsp<select name=\"" + SimpleGameStorerSearchRequestFilterFormat.P2RATING_PARAM + "\" tabindex=\"" + (tabIdx++) + "\">");
       table[1][3].append("<option value=\"0\">0</option>");
       for (int i = 1600; i < 3000; i += 100) {

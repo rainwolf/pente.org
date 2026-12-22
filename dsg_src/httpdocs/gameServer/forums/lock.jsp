@@ -49,7 +49,7 @@
    --%>
    <jive:i18n key="lock.confirm">
       <jive:arg>
-         <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="$threadID" />"
+         <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="$threadID" escape="true" />"
             target="_blank"
          ><ww:property value="name"/></a>
       </jive:arg>
@@ -59,8 +59,8 @@
 <br><br>
 
 <form action="lock!execute.jspa" name="lockform">
-   <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
-   <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+   <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
+   <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
 
    <%-- Lock Topic --%>
    <input type="submit" name="doLock" value="<jive:i18n key="lock.lock_topic" />">

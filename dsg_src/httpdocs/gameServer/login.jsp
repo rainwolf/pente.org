@@ -2,9 +2,6 @@
 
 <% pageContext.setAttribute("title", "Login"); %>
 <%@ include file="begin.jsp" %>
-<%! private static String escapeAttribute(String s) {
-   return s.replace("&", "&amp;").replace("\"", "&quot;").replace("'", "&#39;").replace("<", "&lt;").replace(">", "&gt;");
-} %>
 
 <table width="100%" border="0" colspacing="0" colpadding="0">
    <tr>
@@ -70,7 +67,7 @@
             }
          %>
 
-         <form name="login_form" method="post" action="<%= escapeAttribute(action) %>">
+         <form name="login_form" method="post" action="<%= org.pente.gameServer.client.web.HtmlEscape.html(action) %>">
 
             <%
                Enumeration params = request.getParameterNames();
@@ -81,7 +78,7 @@
                      String values[] = request.getParameterValues(name);
                      if (values != null) {
                         for (int i = 0; i < values.length; i++) { %>
-            <input type="hidden" name="<%= escapeAttribute(name) %>" value="<%= escapeAttribute(values[i]) %>">
+            <input type="hidden" name="<%= org.pente.gameServer.client.web.HtmlEscape.html(name) %>" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(values[i]) %>">
             <% }
             }
             }

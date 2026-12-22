@@ -46,7 +46,7 @@
 
 <!--
 <ww:iterator value="errors">
-   <li><ww:property/>
+   <li><ww:property escape="true"/>
 </ww:iterator>
 -->
 
@@ -58,7 +58,7 @@
    <ul>
       <ww:iterator value="errorMessages" status="'status'">
       <li>
-            <ww:property/>
+            <ww:property escape="true"/>
          </ww:iterator>
    </ul>
 
