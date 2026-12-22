@@ -4,7 +4,7 @@ localhost.cer
 .DS_Store
 deploy
 deployClasses
-letsencrypt/
+letsencrypt*/
 tmpTools
 liveGameRoom
 renewSSL
