@@ -71,18 +71,25 @@ public class LoginFilter implements Filter {
             HttpServletRequest httpRequest = (HttpServletRequest) request;
             HttpServletResponse httpResponse = (HttpServletResponse) response;
 
-            // no need to filter these
             String uri = httpRequest.getRequestURI();
-            if (uri.startsWith("/gameServer/images") ||
-                    uri.startsWith("/res") ||
-                    uri.startsWith("/gameServer/js") ||
-                    uri.startsWith("/gameServer/forums/style.jsp") ||
-                    uri.startsWith("/gameServer/forums/images") ||
-                    uri.startsWith("/robots.txt") ||
-                    uri.startsWith("/favicon.ico") ||
-                    uri.startsWith("/gameServer/lib") ||
-                    uri.startsWith("/gameServer/avatar") ||
-                    uri.startsWith("/gameServer/META-INF/")) {
+            // access rules must use the decoded, normalized path that Tomcat serves,
+            // not the uri: that can hide a page behind %61dmin or /res/../
+            String path = httpRequest.getServletPath();
+            if (httpRequest.getPathInfo() != null) {
+                path += httpRequest.getPathInfo();
+            }
+
+            // no need to filter these
+            if (path.startsWith("/gameServer/images") ||
+                    path.startsWith("/res") ||
+                    path.startsWith("/gameServer/js") ||
+                    path.startsWith("/gameServer/forums/style.jsp") ||
+                    path.startsWith("/gameServer/forums/images") ||
+                    path.startsWith("/robots.txt") ||
+                    path.startsWith("/favicon.ico") ||
+                    path.startsWith("/gameServer/lib") ||
+                    path.startsWith("/gameServer/avatar") ||
+                    path.startsWith("/gameServer/META-INF/")) {
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -108,7 +115,7 @@ public class LoginFilter implements Filter {
                         userAgent.startsWith("msnbot")) {
 
                     // don't let spiders into tb
-                    if (uri.indexOf("/tb/") > -1) {
+                    if (path.indexOf("/tb/") > -1) {
                         spider = false;
                     } else {
                         spider = true;
@@ -238,7 +245,7 @@ public class LoginFilter implements Filter {
             }
 
             // restrict access to the admin area
-            if (loginAccessController.requiresAdmin(httpRequest.getRequestURI())) {
+            if (loginAccessController.requiresAdmin(path)) {
                 if (!validLogin) {
                     httpResponse.sendError(404, httpRequest.getRequestURI());
                     return;
@@ -261,13 +268,13 @@ public class LoginFilter implements Filter {
                 }
             }
 
-            if (loginAccessController.isRestricted(httpRequest.getRequestURI())) {
+            if (loginAccessController.isRestricted(path)) {
                 httpResponse.sendError(404, httpRequest.getRequestURI());
                 return;
             } else if (validLogin) {
                 //nothing
 
-                if (uri.indexOf("/pentedb/") > -1) {
+                if (path.indexOf("/pentedb/") > -1) {
                     try {
                         if (!Utilities.allowAccess(
                                 resources.getDsgPlayerStorer(),
@@ -299,7 +306,7 @@ public class LoginFilter implements Filter {
 //                		forward = false;
 //                	}
 //                }
-            } else if (loginAttempted || loginAccessController.requiresLogin(httpRequest.getRequestURI())) {
+            } else if (loginAttempted || loginAccessController.requiresLogin(path)) {
                 request.setAttribute("loginAction", httpRequest.getRequestURI());
                 forward = true;
                 filterConfig.getServletContext().getRequestDispatcher(loginPage).forward(request, response);
