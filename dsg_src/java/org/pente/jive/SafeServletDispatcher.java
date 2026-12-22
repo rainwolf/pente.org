@@ -40,18 +40,38 @@ public class SafeServletDispatcher extends ServletDispatcher {
         }
 
         if (!isAllowed(path)) {
-            if (!response.isCommitted()) {
-                try {
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
-                } catch (IOException e) {
-                    // the parent's service() does not declare IOException
-                    throw new ServletException(e);
-                }
-            }
+            refuse(response, HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        // Jive's AttachAction reads the whole body into memory before it checks permissions
+        if (isMultipart(request) && !isLoggedIn(request)) {
+            refuse(response, HttpServletResponse.SC_FORBIDDEN);
             return;
         }
 
         super.service(new ConfiguredViewRequest(request), response);
+    }
+
+    private static void refuse(HttpServletResponse response, int status) throws ServletException {
+        if (!response.isCommitted()) {
+            try {
+                response.sendError(status);
+            } catch (IOException e) {
+                // the parent's service() does not declare IOException
+                throw new ServletException(e);
+            }
+        }
+    }
+
+    private static boolean isMultipart(HttpServletRequest request) {
+        String type = request.getContentType();
+        return type != null && type.trim().regionMatches(true, 0, "multipart/", 0, "multipart/".length());
+    }
+
+    /** LoginFilter sets "name" for a valid login, and to "guest" for crawler user agents. */
+    private static boolean isLoggedIn(HttpServletRequest request) {
+        String name = (String) request.getAttribute("name");
+        return name != null && !name.trim().isEmpty() && !"guest".equalsIgnoreCase(name.trim());
     }
 
     public static boolean isAllowed(String path) {
