@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * One lock object per pid, shared by every store's entitlement service (Google Play and the App Store),
  * so a Play grant and an App Store grant for the same player never stack from the same cached expiry
- * (spec 2026-10-15 §4.5). The PayPal servlet and the legacy iOS poller do not take it.
+ * (spec 2026-10-15 §4.5). The PayPal servlet takes it too; the legacy iOS poller does not.
  */
 public final class EntitlementLocks {
 
