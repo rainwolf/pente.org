@@ -3,6 +3,10 @@
         <fileset dir="./dsg_src/lib">
             <include name="*.jar"/>
         </fileset>
+        <!-- only for building and testing, not copied into the image -->
+        <fileset dir="./dsg_src/lib-test">
+            <include name="*.jar"/>
+        </fileset>
     </path>
 
     <path id="test-classpath">
@@ -36,6 +40,7 @@
             <!-- Exclude pre-existing tests with unresolvable dependencies -->
             <exclude name="**/client/**"/>
             <exclude name="**/opengl/**"/>
+            <exclude name="**/gameDatabase/swing/**"/>
             <exclude name="**/tourney/test/DoubleEliminationDriver.java"/>
             <exclude name="**/message/test/BackgroundMailerTest.java"/>
             <exclude name="**/message/test/FilterTest.java"/>
