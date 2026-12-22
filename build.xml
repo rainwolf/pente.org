@@ -332,6 +332,10 @@
         </java>
         <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
             <classpath refid="test-classpath"/>
+            <arg value="org.pente.subscriptions.test.PaypalIPNListenerServletTest"/>
+        </java>
+        <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
+            <classpath refid="test-classpath"/>
             <arg value="org.pente.jive.test.SafeServletDispatcherTest"/>
         </java>
     </target>

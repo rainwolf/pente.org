@@ -35,6 +35,22 @@ public class PaypalIPNListenerServlet extends HttpServlet {
      */
     private static final long serialVersionUID = 1L;
 
+    // postback to PayPal (network I/O), overridden in tests
+    protected boolean validate(IPNMessage ipn, Map<String, String> configurationMap) {
+        return ipn.validate();
+    }
+
+    // the postback sends field names unencoded, so an unusual name could make the text PayPal
+    // verifies differ from the fields read here
+    private static boolean hasPlainFieldNames(Map<String, String[]> parameters) {
+        for (String name : parameters.keySet()) {
+            if (!name.matches("[A-Za-z0-9_]+")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /*
      * receiver for PayPal ipn call back.
      */
@@ -56,9 +72,6 @@ public class PaypalIPNListenerServlet extends HttpServlet {
         ServletContext ctx = getServletContext();
         String paypalMode = ctx.getInitParameter("paypalMode");
         resources = (Resources) ctx.getAttribute(Resources.class.getName());
-        NotificationServer notificationServer = resources.getNotificationServer();
-        CacheDSGPlayerStorer dsgPlayerStorer = resources.getDsgPlayerStorer();
-        CacheTBStorer tbStorer = (CacheTBStorer) resources.getTbGameStorer();
         Connection con = null;
         PreparedStatement stmt = null;
         ResultSet rs = null;
@@ -69,10 +82,6 @@ public class PaypalIPNListenerServlet extends HttpServlet {
         Map<String, String> configurationMap = new HashMap<String, String>();
 
         String receiverEmail = ctx.getInitParameter("paypalEmail");
-        if ("rainwolf-facilitator@submanifold.be".equals(request.getParameter("receiver_email"))) {
-            paypalMode = "sandbox";
-            receiverEmail = "rainwolf-facilitator@submanifold.be";
-        }
         configurationMap.put("mode", paypalMode);
         // Pass decoded=true: getParameterMap() returns values Tomcat already
         // percent- and charset-decoded (e.g. "Léo"). The 2-arg constructor
@@ -83,7 +92,7 @@ public class PaypalIPNListenerServlet extends HttpServlet {
         // each value (windows-1252) back to "L%E9o", making the postback
         // byte-identical (pure ASCII) to what PayPal sent.
         IPNMessage ipnlistener = new IPNMessage(request.getParameterMap(), configurationMap, true);
-        boolean isIpnVerified = ipnlistener.validate();
+        boolean isIpnVerified = hasPlainFieldNames(request.getParameterMap()) && validate(ipnlistener, configurationMap);
 
 
         String transactionType = ipnlistener.getTransactionType();
@@ -92,6 +101,20 @@ public class PaypalIPNListenerServlet extends HttpServlet {
 
         log4j.info("******* IPN (name:value) pair : " + map + "  " + "######### TransactionType : " + transactionType + "  ======== IPN verified : " + isIpnVerified);
 
+        if (!isIpnVerified) {
+            // non-200 makes PayPal resend, which covers a failed postback connection
+            log4j.error("PaypalIPNListenerServlet: IPN not verified, ignoring. txn_id = " + map.get("txn_id") + ", txn_type = " + transactionType);
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            return;
+        }
+        if (map.get("txn_id") == null) {
+            log4j.info("PaypalIPNListenerServlet: no txn_id, not a payment");
+            return;
+        }
+
+        NotificationServer notificationServer = resources.getNotificationServer();
+        CacheDSGPlayerStorer dsgPlayerStorer = resources.getDsgPlayerStorer();
+        CacheTBStorer tbStorer = (CacheTBStorer) resources.getTbGameStorer();
 
         try {
             log4j.info("PaypalIPNListenerServlet: inside try");
