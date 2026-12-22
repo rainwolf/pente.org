@@ -18,6 +18,11 @@
 
 
 <% String file = request.getParameter("file");
+   // only the pages of this directory: an include skips LoginFilter, so any other page would lose its admin check
+   if (file == null || !file.matches("[A-Za-z0-9-]+") || file.equals("helpWindow")) {
+      response.sendError(404);
+      return;
+   }
    String bookmark = null;
    int bookmarkIndex = file.indexOf('#');
    if (bookmarkIndex != -1) {
