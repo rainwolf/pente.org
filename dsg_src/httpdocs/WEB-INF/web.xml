@@ -152,7 +152,7 @@
 
     <context-param>
         <param-name>iOSSharedSecret</param-name>
-        <param-value>1ff8dccb271448f19137e1bb621da561</param-value>
+        <param-value>${IOS_SHARED_SECRET}</param-value>
     </context-param>
 
     <!-- Google Play Billing (docs/superpowers/specs/2026-10-11-android-play-billing-design.md section 4.1).
@@ -305,7 +305,7 @@
     </servlet>
     <servlet>
         <servlet-name>action</servlet-name>
-        <servlet-class>com.jivesoftware.webwork.dispatcher.ServletDispatcher</servlet-class>
+        <servlet-class>org.pente.jive.SafeServletDispatcher</servlet-class>
         <load-on-startup>1</load-on-startup>
     </servlet>
     <!-- end Jive Servlets -->
