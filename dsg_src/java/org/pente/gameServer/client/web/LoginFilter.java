@@ -307,7 +307,8 @@ public class LoginFilter implements Filter {
 //                	}
 //                }
             } else if (loginAttempted || loginAccessController.requiresLogin(path)) {
-                request.setAttribute("loginAction", httpRequest.getRequestURI());
+                // a browser reads a leading // as another host, which would then get the password
+                request.setAttribute("loginAction", uri.replaceFirst("^/{2,}", "/"));
                 forward = true;
                 filterConfig.getServletContext().getRequestDispatcher(loginPage).forward(request, response);
             }

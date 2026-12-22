@@ -64,6 +64,14 @@ public class LoginFilterPathTest extends TestCase {
         }
     }
 
+    public void testLoginFormPostsToThisSite() throws Exception {
+        for (String slashes : new String[]{"//", "///"}) {
+            request(slashes + "example.com/gameServer/profile", "/example.com/gameServer/profile", null);
+            assertEquals("/gameServer/login.jsp", forwardedTo);
+            assertEquals("/example.com/gameServer/profile", attributes.get("loginAction"));
+        }
+    }
+
     public void testExemptAndOpenPagesAreServed() throws Exception {
         for (String path : new String[]{"/gameServer/images/a.png", "/res/css/main.css", "/favicon.ico", "/gameServer/stats", "/index.jsp"}) {
             request(path, path, null);
