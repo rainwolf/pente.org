@@ -24,6 +24,11 @@
         name = loginname.toLowerCase();
     }
     String password = request.getParameter("password");
+    // "View Dash" on the profile page sends no credentials: use the site login, for rainwolf only
+    if (loginname == null && password == null && "rainwolf".equals(request.getAttribute("name"))) {
+        name = "rainwolf";
+        password = (String) request.getAttribute("password");
+    }
     String lineBreak =  System.getProperty("line.separator");
 
     DBHandler dbHandler = (DBHandler) application.getAttribute(DBHandler.class.getName());
