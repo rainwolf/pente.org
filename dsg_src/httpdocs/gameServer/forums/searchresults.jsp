@@ -77,7 +77,7 @@
         <jive:i18n key="search.search_terms"/><jive:i18n key="global.colon"/>
     </td>
     <td width="1%"><input type="text" name="q" size="40" maxlength="100"
-                          value="<ww:if test="q"><ww:property value="q" /></ww:if>"></td>
+                          value="<ww:if test="q"><ww:property value="q" escape="true" /></ww:if>"></td>
     <%-- Search (button) --%>
     <td width="98%"><input type="submit" value="<jive:i18n key="global.search" />"></td>
 </tr>
@@ -86,7 +86,7 @@
         <td align="right" width="1%" nowrap>&nbsp;</td>
         <td colspan="2" width="99%">
             <span class="jive-error-text">
-            <ww:property value="errors['q']"/>
+            <ww:property value="errors['q']" escape="true"/>
             </span>
         </td>
     </tr>
@@ -191,7 +191,7 @@
     </td>
     <td colspan="2" width="99%">
         <input type="text" name="userID" size="20" maxlength="50"
-               value="<ww:if test="searchedUser"><ww:property value="searchedUser/username" /></ww:if><ww:elseIf test="userID"><ww:property value="userID" /></ww:elseIf>">
+               value="<ww:if test="searchedUser"><ww:property value="searchedUser/username" /></ww:if><ww:elseIf test="userID"><ww:property value="userID" escape="true" /></ww:elseIf>">
         <span class="jive-description">
         <%-- (Leave field blank to search all users) --%>
         <jive:i18n key="search.note"/>
@@ -203,7 +203,7 @@
         <td align="right" width="1%" nowrap>&nbsp;</td>
         <td colspan="2" width="99%">
             <span class="jive-error-text">
-            <ww:property value="errors['userID']"/>
+            <ww:property value="errors['userID']" escape="true"/>
             </span>
         </td>
     </tr>
@@ -284,7 +284,7 @@
                     <ww:if test="previousPage == true">
 
                        <%-- previous --%>
-                       <a href="search!execute.jspa?<ww:property value="searchParams" />&start=<ww:property value="previousPageStart" />"
+                       <a href="search!execute.jspa?<ww:property value="searchParams" escape="true" />&start=<ww:property value="previousPageStart" />"
                        ><jive:i18n key="global.previous"/></a> |
 
                     </ww:if>
@@ -293,7 +293,7 @@
 
                        <ww:if test=".">
 
-                            <a href="search!execute.jspa?<ww:property value="searchParams" />&start=<ww:property value="start" />"
+                            <a href="search!execute.jspa?<ww:property value="searchParams" escape="true" />&start=<ww:property value="start" />"
                                class="<ww:if test="start==../start">jive-current</ww:if>"
                             ><ww:property value="number"/></a>
 
@@ -310,7 +310,7 @@
 
                        <%-- Next --%>
                        | <a
-                       href="search!execute.jspa?<ww:property value="searchParams" />&start=<ww:property value="nextPageStart" />"
+                       href="search!execute.jspa?<ww:property value="searchParams" escape="true" />&start=<ww:property value="nextPageStart" />"
                     ><jive:i18n key="global.next"/></a>
 
                     </ww:if>

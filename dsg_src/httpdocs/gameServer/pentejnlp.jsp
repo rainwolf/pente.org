@@ -21,7 +21,7 @@ $$codebase, $$name are expanded by the JNLPDownloadServlet at runtime -->
 <% if (hasParams) { %>
 <jnlp spec="1.0+"
       codebase="<%=request.getScheme() + "://"+ request.getServerName() + request.getContextPath() + "/gameServer" %>"
-      href="pente.jnlp?name=<%=name%>&amp;password=<%=password%>">
+      href="pente.jnlp?name=<%= org.pente.gameServer.client.web.HtmlEscape.html(name) %>&amp;password=<%= org.pente.gameServer.client.web.HtmlEscape.html(password) %>">
       <% } else { %>
    <jnlp spec="1.0+"
          codebase="<%=request.getScheme() + "://"+ request.getServerName() + request.getContextPath() + "/gameServer" %>"
@@ -54,8 +54,8 @@ $$codebase, $$name are expanded by the JNLPDownloadServlet at runtime -->
          height="600">
          <param name="loadSounds" value="true"/>
          <% if (hasParams) { %>
-         <param name="playerName" value="<%=name%>"/>
-         <param name="password" value="<%=password%>"/>
+         <param name="playerName" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(name) %>"/>
+         <param name="password" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(password) %>"/>
          <param name="gameServerPort" value="16000"/>
          <% } %>
       </applet-desc>

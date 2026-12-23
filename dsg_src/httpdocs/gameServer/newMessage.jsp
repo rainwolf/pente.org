@@ -64,7 +64,7 @@
    <tr>
       <td>
          <font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="<%= textColor2 %>">
-            <b>Error: <%= error %>
+            <b>Error: <%= org.pente.gameServer.client.web.HtmlEscape.html(error) %>
             </b>
          </font>
       </td>
@@ -112,7 +112,7 @@
                   </td>
                   <td>
                      <font face="Verdana, Arial, Helvetica, sans-serif" size="2">
-                        <input type="text" name="to" size="10" maxlength="10" value="<%= to %>">
+                        <input type="text" name="to" size="10" maxlength="10" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(to) %>">
                      </font>
                   </td>
                </tr>
@@ -124,7 +124,7 @@
                   </td>
                   <td>
                      <font face="Verdana, Arial, Helvetica, sans-serif" size="2">
-                        <input type="text" name="subject" size="60" maxlength="75" value="<%= subject %>">
+                        <input type="text" name="subject" size="60" maxlength="75" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(subject) %>">
                      </font>
                   </td>
                </tr>
@@ -136,7 +136,7 @@
                      </font>
                   </td>
                   <td>
-                     <textarea name="body" wrap="virtual" cols="58" rows="12"><%= body %></textarea>
+                     <textarea name="body" wrap="virtual" cols="58" rows="12"><%= org.pente.gameServer.client.web.HtmlEscape.html(body) %></textarea>
                   </td>
                </tr>
                <% if (replyToMessage != null) { %>

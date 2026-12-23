@@ -87,7 +87,7 @@
    <li><%-- Go to: the topic you posted in --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="thread/ID" />"
+      <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="thread/ID" />"
       ><jive:i18n key="global.the_topic_you_posted_in"/></a>
 
    <li><%-- Go to: the main forum page --%>
@@ -101,13 +101,13 @@
    <li><%-- Go to: the message you created --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="thread/ID" />&messageID=<ww:property value="newMessage/ID" />#<ww:property value="newMessage/ID" />"
+      <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="thread/ID" />&messageID=<ww:property value="newMessage/ID" />#<ww:property value="newMessage/ID" />"
       ><jive:i18n key="global.the_message_you_created"/></a>
 
    <li><%-- Go to: the forum you posted in --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="forum.jspa?forumID=<ww:property value="$forumID" />&start=0"
+      <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />&start=0"
       ><jive:i18n key="global.the_forum_you_posted_in"/></a>
 
       </ww:else>
@@ -120,7 +120,7 @@
    <li><%-- Go to: the forum you posted in --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="forum.jspa?forumID=<ww:property value="$forumID" />&start=0"
+      <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />&start=0"
       ><jive:i18n key="global.the_forum_you_posted_in"/></a>
 
    <li><%-- Go to: the main forum page --%>
@@ -134,13 +134,13 @@
    <li><%-- go to: the topic you just created --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="thread/ID" />"
+      <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="thread/ID" />"
       ><jive:i18n key="global.the_topic_you_created"/></a>
 
    <li><%-- Go to: the forum you posted in --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="forum.jspa?forumID=<ww:property value="$forumID" />&start=0"
+      <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />&start=0"
       ><jive:i18n key="global.the_forum_you_posted_in"/></a>
 
       </ww:else>

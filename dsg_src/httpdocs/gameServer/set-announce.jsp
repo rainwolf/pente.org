@@ -30,7 +30,7 @@
    <title>Pente.org - Play Free Online Multiplayer Pente Game</title>
    <script language="javascript">
       function sub() {
-         window.location = "<%= loc %>";
+         window.location = "<%= org.pente.gameServer.client.web.HtmlEscape.script(loc) %>";
       }
    </script>
    <style type="text/css">

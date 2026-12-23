@@ -593,7 +593,7 @@ public class DSGContextListener implements ServletContextListener {
         // Runs LAST, after every storer/server/redis/timer has been destroyed,
         // so no in-flight queries remain. Removes the classloader leak logged
         // on hot reload: the org.mariadb.jdbc.Driver registration. Bundled
-        // driver is mariadb-java-client-3.5.9 (org.mariadb.jdbc namespace).
+        // driver is mariadb-java-client-3.5.11 (org.mariadb.jdbc namespace).
         // MariaDB Connector/J spawns no AbandonedConnectionCleanupThread and no
         // per-statement "Statement Cancellation Timer" threads, so there is
         // nothing thread-wise to shut down here (unlike legacy MySQL C/J 5.1.x).

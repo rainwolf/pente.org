@@ -82,7 +82,7 @@
       <tr>
          <td>
             <b><font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="<%= textColor2 %>">
-               Changing profile failed: <%= changeProfileError %>
+               Changing profile failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(changeProfileError) %>
             </b></font>
          </td>
       </tr>

@@ -31,6 +31,11 @@ public class ChangeProfileServlet extends HttpServlet {
     private static final Category log4j =
             Category.getInstance(ChangeProfileServlet.class.getName());
 
+    private static final long MAX_PICTURE_SIZE = 4 * 1024 * 1024; //4mb
+    /** the picture and the other fields of the form */
+    private static final long MAX_REQUEST_SIZE = MAX_PICTURE_SIZE + 1024 * 1024;
+    private static final long MAX_DISCARD_SIZE = 20 * 1024 * 1024;
+
     private transient Resources resources;
     private transient DSGPlayerStorer dsgPlayerStorer;
     private transient RegisterHandler registerHandler;
@@ -110,6 +115,8 @@ public class ChangeProfileServlet extends HttpServlet {
             // jakarta commons lib to handle upload files
             org.apache.commons.fileupload2.core.DiskFileItemFactory factory = org.apache.commons.fileupload2.core.DiskFileItemFactory.builder().get();
             JakartaServletFileUpload<DiskFileItem, org.apache.commons.fileupload2.core.DiskFileItemFactory> upload = new JakartaServletFileUpload<>(factory);
+            upload.setFileSizeMax(MAX_PICTURE_SIZE);
+            upload.setSizeMax(MAX_REQUEST_SIZE);
 
             // if request is multipart then we are saving, otherwise we are
             // viewing our profile
@@ -664,6 +671,7 @@ public class ChangeProfileServlet extends HttpServlet {
             changeProfileError = "Picture upload error, make sure image " +
                     "is smaller than 4mb.";
             log4j.error("Change profile error.", f);
+            discardBody(request);
         } catch (IOException f) {
             changeProfileError = "Error: " + f.getMessage();
             log4j.error("Change profile error.", f);
@@ -688,6 +696,22 @@ public class ChangeProfileServlet extends HttpServlet {
             }
         }
         getServletContext().getRequestDispatcher(redirectPage).forward(request, response);
+    }
+
+    /**
+     * Tomcat closes the connection when more than 2 MB of the body is left unread, and the browser
+     * then shows no page. Only for uploads somewhat over the limit; nothing is kept in memory.
+     */
+    private static void discardBody(HttpServletRequest request) {
+        long length = request.getContentLengthLong();
+        if (length < 0 || length > MAX_DISCARD_SIZE) {
+            return;
+        }
+        try {
+            request.getInputStream().transferTo(OutputStream.nullOutputStream());
+        } catch (IOException e) {
+            log4j.debug("Could not read the rest of the upload", e);
+        }
     }
 
     public static BufferedImage resize(BufferedImage img, int newW, int newH) {

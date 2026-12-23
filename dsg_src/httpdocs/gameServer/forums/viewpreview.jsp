@@ -102,12 +102,12 @@
 
    <form action="post!execute.jspa" method="post">
 
-      <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
+      <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
       <ww:if test="$threadID">
-         <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+         <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
       </ww:if>
       <ww:if test="$messageID">
-         <input type="hidden" name="messageID" value="<ww:property value="$messageID" />">
+         <input type="hidden" name="messageID" value="<ww:property value="$messageID" escape="true" />">
       </ww:if>
       <input type="hidden" name="reply" value="<ww:property value="reply" />">
       <input type="hidden" name="from" value="preview">

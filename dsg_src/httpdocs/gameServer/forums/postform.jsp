@@ -41,10 +41,10 @@
             <%-- Post a reply in forum: {forum name}, to message: {message subject} --%>
             <jive:i18n key="post.reply_in_forum_to_message">
                <jive:arg>
-                  <a href="forum.jspa?forumID=<ww:property value="$forumID" />"><ww:property value="forum/name"/></a>
+                  <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />"><ww:property value="forum/name"/></a>
                </jive:arg>
                <jive:arg>
-                  <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="$threadID" />&messageID=<ww:property value="message/ID" />#<ww:property value="message/ID" />"
+                  <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="$threadID" escape="true" />&messageID=<ww:property value="message/ID" />#<ww:property value="message/ID" />"
                   ><ww:property value="message/subject"/></a>
                </jive:arg>
             </jive:i18n>
@@ -60,7 +60,7 @@
             <%-- Post new topic in forum: {forum name} --%>
             <jive:i18n key="post.post_in_forum">
                <jive:arg>
-                  <a href="forum.jspa?forumID=<ww:property value="$forumID" />&start=0"><ww:property
+                  <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />&start=0"><ww:property
                      value="forum/name"/></a>
                </jive:arg>
             </jive:i18n>
@@ -178,12 +178,12 @@
 </ww:if>
 
 <form action="post!post.jspa" method="post" name="postform" onsubmit="return checkPost();">
-   <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
+   <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
    <ww:if test="$threadID">
-      <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+      <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
    </ww:if>
    <ww:if test="$messageID">
-      <input type="hidden" name="messageID" value="<ww:property value="$messageID" />">
+      <input type="hidden" name="messageID" value="<ww:property value="$messageID" escape="true" />">
    </ww:if>
    <ww:if test="reply == true">
       <input type="hidden" name="reply" value="<ww:property value="true" />">
@@ -203,7 +203,7 @@
         </td>
         <td>
             <input type="text" name="name" size="30" maxlength="75" tabindex="<ww:property value="@tabIndex/next" />"
-                   value="<ww:if test="name"><ww:property value="name" /></ww:if>">
+                   value="<ww:if test="name"><ww:property value="name" escape="true" /></ww:if>">
         </td>
     </tr>
    <tr>
@@ -213,7 +213,7 @@
         </td>
         <td>
             <input type="text" name="email" size="30" maxlength="75" tabindex="<ww:property value="@tabIndex/next" />"
-                   value="<ww:if test="email"><ww:property value="email" /></ww:if>">
+                   value="<ww:if test="email"><ww:property value="email" escape="true" /></ww:if>">
         </td>
     </tr>
 
@@ -234,7 +234,7 @@
         <ww:else>
 
             <input type="text" name="subject" size="60" maxlength="75" tabindex="<ww:property value="@tabIndex/next" />"
-                   value="<ww:if test="subject"><ww:property value="subject" /></ww:if>">
+                   value="<ww:if test="subject"><ww:property value="subject" escape="true" /></ww:if>">
 
         </ww:else>
     </td>
@@ -271,7 +271,7 @@
     </td>
     <td>
         <textarea name="body" wrap="virtual" cols="58" rows="12" tabindex="<ww:property value="@tabIndex/next" />"
-        ><ww:if test="body"><ww:property value="body"/></ww:if></textarea>
+        ><ww:if test="body"><ww:property value="body" id="postedBody"><%-- quoted replies hold &gt; --%><%= String.valueOf(pageContext.getAttribute("postedBody")).replace("<", "&lt;") %></ww:property></ww:if></textarea>
     </td>
 </tr>
 

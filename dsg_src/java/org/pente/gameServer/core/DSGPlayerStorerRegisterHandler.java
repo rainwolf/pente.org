@@ -75,7 +75,23 @@ public class DSGPlayerStorerRegisterHandler implements RegisterHandler {
             return false;
         }
 
-        return true;
+        // an older address with other characters may stay, so the rest of the profile can be saved
+        return isPrintableAscii(email) || (updatingRegistration && isStoredEmail(name, email));
+    }
+
+    /** Other characters can end the SMTP command that the mail library puts the address in (CVE-2025-7962). */
+    private static boolean isPrintableAscii(String email) {
+        return email.chars().allMatch(c -> c > ' ' && c < 0x7f);
+    }
+
+    private boolean isStoredEmail(String name, String email) {
+        try {
+            DSGPlayerData data = dsgPlayerStorer.loadPlayer(name);
+            return data != null && email.equals(data.getEmail());
+        } catch (DSGPlayerStoreException e) {
+            cat.error("Error loading " + name, e);
+            return false;
+        }
     }
 
     public int register(String name, String password, String encryptedPassword,

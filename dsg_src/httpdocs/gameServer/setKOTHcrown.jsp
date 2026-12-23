@@ -4,7 +4,7 @@
                  org.pente.message.*,
                  java.sql.*,
                  java.util.*,
-                 org.apache.log4j.*" %>
+                 org.apache.log4j.*" contentType="text/html; charset=UTF-8" %>
 
 <%! private static Category log4j =
    Category.getInstance("org.pente.gameServer.web.client.jsp"); %>
@@ -13,9 +13,23 @@
 <body>
 
 <%
-   String sendername = request.getParameter("name");
-   if (sendername.equals("invictus") || sendername.equals("rainwolf") || sendername.equals("katysmom")) {
-      String name = request.getParameter("kothname");
+   // the login filter sets this attribute, a name in the link does not count
+   if (!"rainwolf".equals(request.getAttribute("name"))) {
+      response.sendError(404);
+      return;
+   }
+
+   // only the form below knows the token, so a link or image elsewhere can not run this page
+   String token = (String) session.getAttribute("kothToken");
+   boolean confirmed = "POST".equals(request.getMethod()) &&
+      token != null && token.equals(request.getParameter("token"));
+   String name = request.getParameter("kothname");
+   if (name != null) {
+      name = name.trim();
+   }
+
+   if (confirmed) {
+      session.removeAttribute("kothToken");
       String name1 = null;
       if (name != null && !name.equals("")) {
 
@@ -168,12 +182,19 @@
       }
    }
 } else {
+   token = UUID.randomUUID().toString();
+   session.setAttribute("kothToken", token);
 %>
-<%@include file="../four04.jsp" %>
+<form method="post" action="setKOTHcrown.jsp">
+   <input type="hidden" name="token" value="<%= token %>">
+   New KotH winner: <input type="text" name="kothname" value="<%= name == null ? "" : name.replaceAll("[^\\p{L}\\p{N}_]", "") %>">
+   <input type="submit" value="Give crown and one month subscription">
+   <br>
+   This removes all current KotH crowns, in every game, and sets the Pente one.
+</form>
 <%
    }
 %>
 
 </body>
 </html>
-

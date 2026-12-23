@@ -26,7 +26,6 @@ import javax.naming.*;
 import javax.sql.*;
 
 import org.apache.log4j.*;
-import org.apache.commons.dbcp.*;
 
 import org.mariadb.jdbc.MariaDbDataSource;
 

@@ -46,8 +46,8 @@
 <br>
 
 <form action="branch!execute.jspa" name="branchform">
-   <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
-   <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+   <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
+   <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
    <input type="hidden" name="messageID" value="<ww:property value="messageID" />">
 
    <span class="jive-branch-table">
@@ -60,7 +60,7 @@
     </td>
     <td width="99%">
         <input type="text" name="subject" size="50" maxlength="150"
-               value="<ww:if test="subject"><ww:property value="subject" /></ww:if><ww:else><ww:property value="message/unfilteredSubject" /></ww:else>">
+               value="<ww:if test="subject"><ww:property value="subject" escape="true" /></ww:if><ww:else><ww:property value="message/unfilteredSubject" /></ww:else>">
     </td>
 </tr>
 <tr>

@@ -16,7 +16,7 @@
          </font>!<br>
             <br>
             A confirmation email has been sent to you at <font color="<%= textColor2 %>">
-            <%= request.getParameter("email") %>
+            <%= org.pente.gameServer.client.web.HtmlEscape.html(request.getParameter("email")) %>
          </font>.
             To change your email address, or any other information you provided during
             registration, visit <b><a href="/gameServer/myprofile">My Profile</a></b>.<br>

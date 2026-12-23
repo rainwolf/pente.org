@@ -106,7 +106,7 @@
    if (!verified) { %>
       <% String registrationError = (String) request.getAttribute("registrationError");
          if (registrationError != null) { %>
-      <div class="fail">Registration failed: <%= registrationError %></div>
+      <div class="fail">Registration failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(registrationError) %></div>
       <% } %>
       <form method="post" action="/join">
          <%
@@ -131,7 +131,7 @@
 
             <tr>
                <td class="fail" colspan="2">
-                  Registration failed: <%= registrationError %>
+                  Registration failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(registrationError) %>
                </td>
             </tr>
             <% } %>
@@ -146,7 +146,7 @@
                         registerName = "";
                      }
                   %>
-                  <input type="text" name="name" id="registerName" size="30" maxlength="10" value="<%= registerName %>"><br>
+                  <input type="text" name="name" id="registerName" size="30" maxlength="10" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(registerName) %>"><br>
                   <p class="s">5 to 10 characters, digits or underscore _</p>
                </td>
             </tr>
@@ -162,7 +162,7 @@
                      }
                   %>
                   <input type="password" name="registerPassword" size="30" maxlength="16"
-                         value="<%= registerPassword %>">
+                         value="<%= org.pente.gameServer.client.web.HtmlEscape.html(registerPassword) %>">
                   <p class="s">5 to 16 characters, digits or underscore _</p>
                </td>
             </tr>
@@ -178,7 +178,7 @@
                      }
                   %>
                   <input type="password" name="registerPasswordConfirm" size="30" maxlength="16"
-                         value="<%= registerPasswordConfirm %>">
+                         value="<%= org.pente.gameServer.client.web.HtmlEscape.html(registerPasswordConfirm) %>">
                </td>
             </tr>
             <tr>
@@ -192,7 +192,7 @@
                         registerEmail = "";
                      }
                   %>
-                  <input type="text" name="registerEmail" size="30" maxlength="100" value="<%= registerEmail %>">
+                  <input type="text" name="registerEmail" size="30" maxlength="100" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(registerEmail) %>">
                </td>
             </tr>
             <tr>

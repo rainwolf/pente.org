@@ -1,15 +1,22 @@
 <%@ page import="org.pente.database.*,
                  org.pente.gameServer.core.*,
                  org.pente.gameServer.server.*,
-                 java.sql.*" %>
+                 java.sql.*" contentType="text/html; charset=UTF-8" %>
 
 <html>
 <body>
 
 <%
+   // only the form below knows the token, so a link or image elsewhere can not run this page
+   String token = (String) session.getAttribute("kothAdminToken");
+   boolean confirmed = "POST".equals(request.getMethod()) &&
+      token != null && token.equals(request.getParameter("token"));
+   token = java.util.UUID.randomUUID().toString();
+   session.setAttribute("kothAdminToken", token);
+
    String name = request.getParameter("name");
    String name1 = null;
-   if (name != null && !name.equals("")) {
+   if (confirmed && name != null && !name.equals("")) {
 
       DBHandler dbHandler = null;
       DSGPlayerStorer dsgPlayerStorer = null;
@@ -68,12 +75,15 @@
 %>
 
 
-<form name="addDonor" method="get" action="setKOTHcrown.jsp">
+<form name="addDonor" method="post" action="setKOTHcrown.jsp">
+   <input type="hidden" name="token" value="<%= token %>">
    <br>
    New KOTH winner: <input type="text" name="name">
    <input type="submit" value="submit">
    <br>
    (make sure the winner played at least 1 rated game)
+   <br>
+   This removes all current KotH crowns, in every game, and sets the Pente one.
 
 </form>
 

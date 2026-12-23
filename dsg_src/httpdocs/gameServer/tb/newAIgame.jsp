@@ -95,7 +95,7 @@
    <tr>
       <td>
          <b><font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="#8b0000">
-            Creating set failed: <%= error %>
+            Creating set failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(error) %>
          </font></b>
       </td>
    </tr>
@@ -149,7 +149,7 @@
 
                      <script type="text/javascript">
                         <% if (request.getParameter("game") != null) { %>
-                        SelectElement(<%=request.getParameter("game") %>);
+                        SelectElement(<%= org.pente.gameServer.client.web.HtmlEscape.number(request.getParameter("game"), "51") %>);
                         <% } else { %>
                         SelectElement(51);
                         <% } %>

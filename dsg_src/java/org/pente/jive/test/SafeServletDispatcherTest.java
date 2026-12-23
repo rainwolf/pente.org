@@ -1,13 +1,16 @@
 package org.pente.jive.test;
 
+import com.jivesoftware.util.MultipartParamUtils;
 import com.jivesoftware.webwork.action.Action;
 import com.jivesoftware.webwork.action.ActionContext;
 import com.jivesoftware.webwork.config.Configuration;
 import com.jivesoftware.webwork.config.DefaultConfiguration;
 import com.jivesoftware.webwork.dispatcher.ServletDispatcher;
+import jakarta.servlet.ReadListener;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,6 +21,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.InvocationHandler;
@@ -42,6 +46,12 @@ public class SafeServletDispatcherTest extends TestCase {
 
     private static final String FORUMS = "/gameServer/forums/";
     private static final File HTTPDOCS = new File("dsg_src/httpdocs");
+
+    private static final String UPLOAD_TYPE = "multipart/form-data; boundary=b";
+    private static final String UPLOAD_BODY = "--b\r\n"
+            + "Content-Disposition: form-data; name=\"subject\"\r\n\r\nhello\r\n--b\r\n"
+            + "Content-Disposition: form-data; name=\"attachFile0\"; filename=\"a.txt\"\r\n"
+            + "Content-Type: text/plain\r\n\r\nfile text\r\n--b--\r\n";
 
     private static final Map<String, String> CUSTOM_VIEWS = new TreeMap<>();
     private static final Map<String, String> STOCK_VIEWS = new TreeMap<>();
@@ -92,14 +102,24 @@ public class SafeServletDispatcherTest extends TestCase {
         static String readParameter;
         static String readMapValue;
         static String forumID;
+        static String subject;
+        static String attachment;
 
         public void setForumID(String value) {
             forumID = value;
         }
 
         @Override
-        public String execute() {
+        public String execute() throws Exception {
             runs++;
+            if (ActionContext.getContext().getRequest().getContentType() != null) {
+                // as Jive's AttachAction does
+                MultipartParamUtils params =
+                        new MultipartParamUtils(ActionContext.getContext().getRequest(), 1024 * 1024);
+                subject = params.getParameter("subject");
+                InputStream data = params.getParameterData("attachFile0");
+                attachment = data == null ? null : new String(data.readAllBytes(), StandardCharsets.UTF_8);
+            }
             readParameter = ActionContext.getContext().getRequest().getParameter(result);
             String[] values = (String[]) ActionContext.getContext().getParameters().get(result);
             readMapValue = values == null ? null : values[0];
@@ -129,6 +149,8 @@ public class SafeServletDispatcherTest extends TestCase {
         ProbeAction.readParameter = null;
         ProbeAction.readMapValue = null;
         ProbeAction.forumID = null;
+        ProbeAction.subject = null;
+        ProbeAction.attachment = null;
         ChainTargetAction.runs = 0;
         ChainTargetAction.value = null;
     }
@@ -282,6 +304,75 @@ public class SafeServletDispatcherTest extends TestCase {
         assertNull(e.forwardedTo);
     }
 
+    // --- uploads ---
+
+    public void testStockDispatcherReadsAnonymousUpload() throws Exception {
+        Exchange e = upload("attach", null);
+        e.run(new ServletDispatcher());
+        assertEquals(1, ProbeAction.runs);
+        assertTrue(e.bodyOpened);
+    }
+
+    public void testUploadWithoutLoginIsRefusedUnread() throws Exception {
+        for (String name : new String[]{null, "", " ", "guest", "Guest", " guest "}) {
+            for (String type : List.of(UPLOAD_TYPE, "Multipart/Form-Data; boundary=b", "multipart/mixed",
+                    " multipart/form-data; boundary=b")) {
+                for (String action : List.of("attach", "editattach", "post", "index", "attach!default")) {
+                    Exchange e = upload(action, name);
+                    e.contentType = type;
+                    e.run(new SafeServletDispatcher());
+                    String message = action + " " + type + " " + name;
+                    assertEquals(message, Integer.valueOf(403), e.status);
+                    assertTrue(message, !e.bodyOpened);
+                    assertNull(message, e.forwardedTo);
+                }
+            }
+        }
+        assertEquals(0, ProbeAction.runs);
+    }
+
+    public void testMemberCanAttach() throws Exception {
+        for (String action : List.of("attach", "editattach")) {
+            ProbeAction.attachment = null;
+            Exchange e = upload(action, "player1");
+            e.run(new SafeServletDispatcher());
+            assertNull(e.status);
+            assertEquals("hello", ProbeAction.subject);
+            assertEquals("file text", ProbeAction.attachment);
+            assertEquals(FORUMS + "ok.jsp", e.forwardedTo);
+        }
+    }
+
+    public void testOtherRequestsWithoutLoginStillRun() throws Exception {
+        for (String type : new String[]{null, "application/x-www-form-urlencoded", "text/plain"}) {
+            ProbeAction.runs = 0;
+            Exchange e = new Exchange("index.jspa");
+            e.contentType = type;
+            e.run(new SafeServletDispatcher());
+            assertNull(type, e.status);
+            assertEquals(type, 1, ProbeAction.runs);
+        }
+    }
+
+    public void testRefusedUploadLeavesCommittedResponseAlone() throws Exception {
+        Exchange e = upload("attach", null);
+        e.committed = true;
+        e.run(new SafeServletDispatcher());
+        assertNull(e.status);
+        assertTrue(!e.bodyOpened);
+        assertEquals(0, ProbeAction.runs);
+    }
+
+    /** An upload to an action that reads the body; name is what LoginFilter set, or null. */
+    private static Exchange upload(String action, String name) {
+        OVERRIDES.put("ok", "ok.jsp");
+        ProbeAction.result = "ok";
+        Exchange e = new Exchange(action + ".jspa");
+        e.contentType = UPLOAD_TYPE;
+        e.attributes.put("name", name);
+        return e;
+    }
+
     // --- shipped configuration ---
 
     public void testAllowlistMatchesShippedAliases() {
@@ -386,6 +477,8 @@ public class SafeServletDispatcherTest extends TestCase {
         final HttpSession session = fake(HttpSession.class, (p, m, a) ->
                 m.getName().equals("getAttribute") ? null : unexpected(m));
         String servletPath;
+        String contentType;
+        boolean bodyOpened;
         boolean committed;
         Integer status;
         String forwardedTo, included, redirectedTo, viewParameter, viewMapValue;
@@ -419,6 +512,8 @@ public class SafeServletDispatcherTest extends TestCase {
                 case "getRequestURI": return servletPath;
                 case "getCharacterEncoding": return "UTF-8";
                 case "getLocale": return Locale.ENGLISH;
+                case "getContentType": return contentType;
+                case "getInputStream": return body();
                 case "getSession": return session;
                 case "getUserPrincipal": return null;
                 case "getAttribute": return attributes.get(a[0]);
@@ -431,6 +526,31 @@ public class SafeServletDispatcherTest extends TestCase {
                 case "getRequestDispatcher": return view((String) a[0]);
                 default: return unexpected(m);
             }
+        }
+
+        private ServletInputStream body() {
+            bodyOpened = true;
+            ByteArrayInputStream in = new ByteArrayInputStream(UPLOAD_BODY.getBytes(StandardCharsets.UTF_8));
+            return new ServletInputStream() {
+                @Override
+                public int read() {
+                    return in.read();
+                }
+
+                @Override
+                public boolean isFinished() {
+                    return in.available() == 0;
+                }
+
+                @Override
+                public boolean isReady() {
+                    return true;
+                }
+
+                @Override
+                public void setReadListener(ReadListener listener) {
+                }
+            };
         }
 
         private Object response(Object proxy, java.lang.reflect.Method m, Object[] a) {

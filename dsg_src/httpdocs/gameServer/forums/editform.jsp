@@ -32,11 +32,11 @@
          <%-- Editing message: XXX in forum: YYY --%>
          <jive:i18n key="edit.edit_message_in_forum">
             <jive:arg>
-               <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="$threadID" />&messageID=<ww:property value="message/ID" />#<ww:property value="message/ID" />"
+               <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="$threadID" escape="true" />&messageID=<ww:property value="message/ID" />#<ww:property value="message/ID" />"
                ><ww:property value="message/subject"/></a>
             </jive:arg>
             <jive:arg>
-               <a href="forum.jspa?forumID=<ww:property value="$forumID" />"><ww:property value="forum/name"/></a>
+               <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />"><ww:property value="forum/name"/></a>
             </jive:arg>
          </jive:i18n>
 
@@ -143,12 +143,12 @@
 </ww:if>
 
 <form action="edit!execute.jspa" method="post" name="editform" onsubmit="return checkPost();">
-   <input type="hidden" name="forumID" value="<ww:property value="$forumID" />">
+   <input type="hidden" name="forumID" value="<ww:property value="$forumID" escape="true" />">
    <ww:if test="$threadID">
-      <input type="hidden" name="threadID" value="<ww:property value="$threadID" />">
+      <input type="hidden" name="threadID" value="<ww:property value="$threadID" escape="true" />">
    </ww:if>
    <ww:if test="$messageID">
-      <input type="hidden" name="messageID" value="<ww:property value="$messageID" />">
+      <input type="hidden" name="messageID" value="<ww:property value="$messageID" escape="true" />">
    </ww:if>
    <ww:if test="reply == true">
       <input type="hidden" name="reply" value="<ww:property value="true" />">
@@ -170,7 +170,7 @@
         </td>
         <td>
             <input type="text" name="name" size="30" maxlength="75" tabindex="<ww:property value="@tabIndex/next" />"
-                   value="<ww:if test="name"><ww:property value="name" /></ww:if>">
+                   value="<ww:if test="name"><ww:property value="name" escape="true" /></ww:if>">
         </td>
     </tr>
    <tr>
@@ -180,7 +180,7 @@
         </td>
         <td>
             <input type="text" name="email" size="30" maxlength="75" tabindex="<ww:property value="@tabIndex/next" />"
-                   value="<ww:if test="email"><ww:property value="email" /></ww:if>">
+                   value="<ww:if test="email"><ww:property value="email" escape="true" /></ww:if>">
         </td>
     </tr>
 

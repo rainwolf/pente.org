@@ -73,7 +73,7 @@
    <li><%-- Go to: This Topic's Forum --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="forum.jspa?forumID=<ww:property value="$forumID" />"
+      <a href="forum.jspa?forumID=<ww:property value="$forumID" escape="true" />"
       ><jive:i18n key="global.this_topics_forum"/></a>
 
       </ww:if>
@@ -82,7 +82,7 @@
    <li><%-- Go to: This Topic --%>
          <jive:i18n key="global.go_to"/>
          <jive:i18n key="global.colon"/>
-      <a href="thread.jspa?forumID=<ww:property value="$forumID" />&threadID=<ww:property value="$threadID" />"
+      <a href="thread.jspa?forumID=<ww:property value="$forumID" escape="true" />&threadID=<ww:property value="$threadID" escape="true" />"
       ><jive:i18n key="global.this_topic"/></a>.
 
       </ww:else>

@@ -31,7 +31,7 @@
             <input type="hidden" name="sid" value="<%= set.getSetId() %>">
             <input type="hidden" name="command" value="request">
             <% if (message != null && !message.equals("")) { %>
-            <input type="hidden" name="message" value="<%= message %>">
+            <input type="hidden" name="message" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(message) %>">
             <% } %>
             Are you sure you want to cancel this
             <%= GridStateFactory.getGameName(set.getGame1().getGame()) %> set
@@ -39,7 +39,7 @@
             before the set is cancelled.<br>
             <br>
             <input type="button" value="No"
-                   onclick="javascript:window.location='/gameServer/tb/game?gid=<%= request.getParameter("gid") %>&command=load';">
+                   onclick="javascript:window.location='/gameServer/tb/game?gid=<%= org.pente.gameServer.client.web.HtmlEscape.number(request.getParameter("gid"), "null") %>&command=load';">
             <input type="button" value="Yes" onclick="javascript:document.cancel_form.submit();">
          </form>
 

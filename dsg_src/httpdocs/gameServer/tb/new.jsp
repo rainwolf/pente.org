@@ -208,7 +208,7 @@
    <tr>
       <td>
          <b><font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="#8b0000">
-            Creating set failed: <%= error %>
+            Creating set failed: <%= org.pente.gameServer.client.web.HtmlEscape.html(error) %>
          </font></b>
       </td>
    </tr>
@@ -235,10 +235,10 @@
                         <%
                            if (!limitExceeded) {%>
                         <input type="text" name="invitee" size="10"
-                               maxlength="10" value="<%= invitee %>"> (leave blank for open invitation)
+                               maxlength="10" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(invitee) %>"> (leave blank for open invitation)
                         <%} else {%>
                         <input type="hidden" name="invitee" size="10"
-                               maxlength="10" value="<%= invitee %>"> (You can currently only post open invitations)
+                               maxlength="10" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(invitee) %>"> (You can currently only post open invitations)
                         <%}%>
                      </font>
                   </td>

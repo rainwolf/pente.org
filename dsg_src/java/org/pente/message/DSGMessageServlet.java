@@ -145,7 +145,8 @@ public class DSGMessageServlet extends HttpServlet {
                 }
                 for (int mid : mids) {
                     try {
-                        if (mid != 0) {
+                        // only messages sent to this player, the mid comes from the request
+                        if (mid != 0 && MessageJsonServlet.canView(dsgMessageStorer.getMessage(mid), playerData.getPlayerID())) {
                             dsgMessageStorer.deleteMessage(mid);
                         }
                     } catch (DSGMessageStoreException dmse) {

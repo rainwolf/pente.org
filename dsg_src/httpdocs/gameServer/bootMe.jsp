@@ -21,7 +21,9 @@
    md.update(text.getBytes("UTF-8"));
    String checkHash = new String(Hex.encodeHex(md.digest()));
 
-   if (pidHash.equals(checkHash)) {
+   // players boot themselves, so the name has to be the one that is logged in
+   boolean self = name.equals(request.getAttribute("name"));
+   if (self && pidHash.equals(checkHash)) {
       Resources resources = (Resources) application.getAttribute(Resources.class.getName());
       List<Server> serverList = resources.getServers();
       for (Server s : serverList) {
@@ -34,12 +36,12 @@
 <b>naughty, naughty, naughty... trying to boot someone else </b><br><br>
 
 <%
-   if ("lupulo".equals(name)) {
+   if (self && "lupulo".equals(name)) {
 %>
 
 <b>I expected: <%=checkHash%>
 </b><br><br>
-<b>I received: <%=pidHash%>
+<b>I received: <%= org.pente.gameServer.client.web.HtmlEscape.html(pidHash) %>
 </b><br><br>
 
 <%

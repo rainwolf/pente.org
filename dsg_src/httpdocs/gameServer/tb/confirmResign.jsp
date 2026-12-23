@@ -30,7 +30,7 @@
             <input type="hidden" name="gid" value="<%= game.getGid() %>">
             <input type="hidden" name="command" value="resign">
             <% if (message != null && !message.equals("")) { %>
-            <input type="hidden" name="message" value="<%= message %>">
+            <input type="hidden" name="message" value="<%= org.pente.gameServer.client.web.HtmlEscape.html(message) %>">
             <% } %>
             Are you sure you want to resign this
             <%= GridStateFactory.getGameName(game.getGame()) %> game
