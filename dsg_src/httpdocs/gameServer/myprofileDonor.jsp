@@ -160,6 +160,40 @@ Your subscription ends on <%=dsgPlayerData.hasPlayerDonated()?""+profileDateForm
                      <% } %>
                   </td>
                </tr>
+               <% if (org.pente.gameServer.core.NameEffect.isAllowed(dsgPlayerData.getSubscriberLevel())) {
+                  int effectChoice = dsgPlayerData.getNameEffectChoice();
+                  if (!org.pente.gameServer.core.NameEffect.isChoice(effectChoice)) {
+                     effectChoice = org.pente.gameServer.core.NameEffect.GLEAM;
+                  } %>
+               <tr>
+                  <td valign="top"><a name="nameEffect"><h4>Name Effect</h4></a></td>
+                  <td>
+                     <font face="Verdana, Arial, Helvetica, sans-serif" size="2">
+                        Plays on your name each time it comes into view. Click one to see it again.<br>
+                        <% for (int e = org.pente.gameServer.core.NameEffect.GLEAM; e <= org.pente.gameServer.core.NameEffect.OFF; e++) { %>
+                        <label style="display:block;padding:4px 0;">
+                           <input type="radio" name="changeNameEffect" value="<%= e %>" <%= e == effectChoice ? "checked" : "" %>
+                                  onclick="previewNameEffect(<%= e %>)">
+                           <span id="nameEffect<%= e %>" data-name-effect="<%= e %>"
+                                 style="font-weight:bold;color:#<%= String.format("%06x", dsgPlayerData.getNameColorRGB() & 0xffffff) %>"><%= dsgPlayerData.getName() %></span>
+                           &nbsp;<%= org.pente.gameServer.core.NameEffect.label(e) %>
+                        </label>
+                        <% } %>
+                     </font>
+                     <script src="/res/nameEffects.js" defer></script>
+                     <script>
+                        var nameEffectPreviews = {};
+
+                        function previewNameEffect(id) {
+                           if (nameEffectPreviews[id]) {
+                              nameEffectPreviews[id]();
+                           }
+                           nameEffectPreviews[id] = PenteNameEffects.watch(document.getElementById("nameEffect" + id), id);
+                        }
+                     </script>
+                  </td>
+               </tr>
+               <% } %>
                <tr>
                   <td><a name="picture"><h4>Picture</h4></a></td>
                </tr>

@@ -39,7 +39,7 @@
             serverAndPlayers = data.getPort() + " " + serverName + " (" + room.getPlayers().size() + "):";
             for (DSGPlayerData d : room.getPlayers()) {
                DSGPlayerGameData dsgPlayerGameData = d.getPlayerGameData(GridStateFactory.TB_PENTE);
-               serverAndPlayers = serverAndPlayers + d.getName() + "," + ((dsgPlayerGameData != null) ? (int) Math.round(dsgPlayerGameData.getRating()) : "1600") + "," + (d.hasPlayerDonated() ? d.getNameColorRGB() : 0) + "," + d.getTourneyWinner() + "," + d.getTotalGames() + ";";
+               serverAndPlayers = serverAndPlayers + d.getName() + "," + ((dsgPlayerGameData != null) ? (int) Math.round(dsgPlayerGameData.getRating()) : "1600") + "," + (d.hasPlayerDonated() ? d.getNameColorRGB() : 0) + "," + d.getTourneyWinner() + "," + d.getTotalGames() + "," + d.getNameEffect() + ";";
             }
             break;
          }

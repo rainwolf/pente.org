@@ -108,14 +108,20 @@
                      <b>Name:</b>
                   </font>
                </td>
-               <% int tourneyWinner = dsgPlayerData.getTourneyWinner(); %>
+               <% int tourneyWinner = dsgPlayerData.getTourneyWinner();
+                  String nameHtml = dsgPlayerData.getName();
+                  if (dsgPlayerData.getNameEffect() != 0 && dsgPlayerData.getNameColorRGB() != 0) {
+                     nameHtml = String.format("<span data-name-effect=\"%d\" style=\"font-size:20px;color:#%06x\">%s</span>"
+                           + "<script src=\"/res/nameEffects.js\" defer></script>",
+                        dsgPlayerData.getNameEffect(), dsgPlayerData.getNameColorRGB() & 0xffffff, nameHtml);
+                  } %>
                <% if (name.equals("rainwolf")) { %>
                <td colspan="2">
                   <font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="<%= textColor2 %>"><b>
                      <!--             <form method="GET" action="setKOTHcrown.jsp">
             <input type="hidden" name="kothname" value="<%= dsgPlayerData.getName() %>" />
             <input type="hidden" name="name" value="<%= name %>" />
- -->         <%= dsgPlayerData.getName() %>
+ -->         <%= nameHtml %>
                      <% if (dsgPlayerData.isAdmin()) { %> (admin) <% } %>
                      <%@ include file="tournaments/crown.jspf" %>
                      <!--                 <input type="submit" value="make KoTH winner">
@@ -125,7 +131,7 @@
                <% } else { %>
                <td>
                   <font face="Verdana, Arial, Helvetica, sans-serif" size="2" color="<%= textColor2 %>"><b>
-                     <%= dsgPlayerData.getName() %>
+                     <%= nameHtml %>
                      <% if (dsgPlayerData.isAdmin()) { %> (admin) <% } %>
                      <%@ include file="tournaments/crown.jspf" %>
                   </b></font>

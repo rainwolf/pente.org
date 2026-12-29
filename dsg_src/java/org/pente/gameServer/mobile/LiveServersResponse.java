@@ -23,6 +23,7 @@ public class LiveServersResponse {
         public final int color;
         public final int tourneyWinner;
         public final int totalGames;
+        public final int nameEffect;
 
         public PlayerEntry(DSGPlayerData d) {
             DSGPlayerGameData gameData = d.getPlayerGameData(GridStateFactory.TB_PENTE);
@@ -31,6 +32,7 @@ public class LiveServersResponse {
             this.color = MobileJsonHelper.playerColor(d);
             this.tourneyWinner = d.getTourneyWinner();
             this.totalGames = d.getTotalGames();
+            this.nameEffect = d.getNameEffect();
         }
     }
 

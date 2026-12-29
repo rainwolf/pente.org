@@ -58,6 +58,10 @@ public class SimpleDSGPlayerData implements DSGPlayerData, Serializable {
 
     // special donor fields
     private Color nameColor;
+    // Both go to the live room clients (Gson) and Redis (Java serialization), so not transient.
+    // nameEffect is what clients draw; it follows the choice and the subscriber level.
+    private int nameEffectChoice;
+    private int nameEffect;
     private boolean hasAvatar; // need a boolean since not sending avatar bytes
     // over network (can't check avatar != null)
     private transient byte[] avatar;
@@ -152,6 +156,20 @@ public class SimpleDSGPlayerData implements DSGPlayerData, Serializable {
 
     public void setSubscriberLevel(int subscriberLevel) {
         this.subscriberLevel = subscriberLevel;
+        this.nameEffect = NameEffect.shown(nameEffectChoice, subscriberLevel);
+    }
+
+    public void setNameEffectChoice(int choice) {
+        this.nameEffectChoice = choice;
+        this.nameEffect = NameEffect.shown(choice, subscriberLevel);
+    }
+
+    public int getNameEffectChoice() {
+        return nameEffectChoice;
+    }
+
+    public int getNameEffect() {
+        return nameEffect;
     }
 
     public int getSubscriberLevel() {

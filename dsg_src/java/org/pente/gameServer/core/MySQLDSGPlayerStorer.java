@@ -50,6 +50,8 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
     public static final int UNLIMITEDTBGAMES = (1 << 1);
     public static final int DBACCESS = (1 << 2);
     public static final int UNLIMITEDMOBILETBGAMES = (1 << 8);
+    /** animated player name, see {@link NameEffect}; no product sells it yet */
+    public static final int NAMEEFFECTS = (1 << 9);
     public static final int ONEMONTH = (1 << 16);
     public static final int ONEYEAR = (1 << 17);
 
@@ -153,6 +155,7 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
                 stmt = con.prepareStatement(
                         "update " + DSG_PLAYER_TABLE + " " +
                                 "set name_color = ?, " +
+                                "name_effect = ?, " +
                                 "password = ?, " +
                                 "email = ?, " +
                                 "email_valid = ?, " +
@@ -178,6 +181,7 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
 
                 int paramNum = 1;
                 stmt.setInt(paramNum++, dsgPlayerData.getNameColorRGB());
+                stmt.setInt(paramNum++, dsgPlayerData.getNameEffectChoice());
                 stmt.setString(paramNum++, dsgPlayerData.getPassword());
                 stmt.setString(paramNum++, dsgPlayerData.getEmail());
                 stmt.setString(paramNum++, dsgPlayerData.getEmailValid() ? "Y" : "N");
@@ -241,7 +245,7 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
                                 "dsg_player.de_register_date, dsg_player.status, " +
                                 "dsg_player.hash_code, dsg_player.last_update_date, " +
                                 "dsg_player.player_type, dsg_player.note, dsg_player.admin, " +
-                                "dsg_player.timezone, dsg_player.mobile_adult, dsg_player.parent_pid, dsg_player.mobile_age_band " +
+                                "dsg_player.timezone, dsg_player.mobile_adult, dsg_player.parent_pid, dsg_player.mobile_age_band, dsg_player.name_effect " +
                                 "from player, dsg_player " +
                                 "where player.pid = dsg_player.pid " +
                                 "and player.pid = ?");
@@ -299,7 +303,7 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
                                 "dsg_player.de_register_date, dsg_player.status, " +
                                 "dsg_player.hash_code, dsg_player.last_update_date, " +
                                 "dsg_player.player_type, dsg_player.note, dsg_player.admin, " +
-                                "dsg_player.timezone, dsg_player.mobile_adult, dsg_player.parent_pid, dsg_player.mobile_age_band " +
+                                "dsg_player.timezone, dsg_player.mobile_adult, dsg_player.parent_pid, dsg_player.mobile_age_band, dsg_player.name_effect " +
                                 "from player, dsg_player " +
                                 "where player.pid = dsg_player.pid " +
                                 "and player.name = ? " +
@@ -610,6 +614,7 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
         long parentPid = result.getLong(resultNum++);
         dsgPlayerData.setParentPid(result.wasNull() ? null : Long.valueOf(parentPid));
         dsgPlayerData.setMobileAgeBand(result.getString(resultNum++));
+        dsgPlayerData.setNameEffectChoice(result.getInt(resultNum++));
 
         return dsgPlayerData;
     }

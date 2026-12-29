@@ -93,6 +93,16 @@ public class ChangeColorServlet extends HttpServlet {
                 dsgPlayerData.setNameColor(nameColor);
             }
 
+            String nameEffectStr = request.getParameter("changeNameEffect");
+            if (nameEffectStr != null && NameEffect.isAllowed(dsgPlayerData.getSubscriberLevel())) {
+                int nameEffect = NameEffect.parseChoice(nameEffectStr);
+                if (nameEffect == -1) {
+                    changeProfileError = "Name effect invalid.";
+                } else {
+                    dsgPlayerData.setNameEffectChoice(nameEffect);
+                }
+            }
+
             dsgPlayerData.setLastUpdateDate(new java.util.Date());
             dsgPlayerStorer.updatePlayer(dsgPlayerData);
 //			((CacheDSGPlayerStorer) dsgPlayerStorer).refreshPlayer(dsgPlayerData.getName());

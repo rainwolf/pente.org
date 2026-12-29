@@ -90,7 +90,7 @@
                   canChallengeThem = true;
                }
             }
-%><%=d.getName() + "," + ((dsgPlayerGameData != null) ? (int) Math.round(dsgPlayerGameData.getRating()) : "1600") + "," + (canIchallenge && myPid != pid && (myStep - i) * (myStep - i) < 5 && canChallengeThem ? "yes" : "no") + "," + (d.hasPlayerDonated() ? d.getNameColorRGB() : 0) + "," + d.getTourneyWinner() + "," + dateFormat.format(player.getLastGame()) + ";"%><%
+%><%=d.getName() + "," + ((dsgPlayerGameData != null) ? (int) Math.round(dsgPlayerGameData.getRating()) : "1600") + "," + (canIchallenge && myPid != pid && (myStep - i) * (myStep - i) < 5 && canChallengeThem ? "yes" : "no") + "," + (d.hasPlayerDonated() ? d.getNameColorRGB() : 0) + "," + d.getTourneyWinner() + "," + dateFormat.format(player.getLastGame()) + "," + d.getNameEffect() + ";"%><%
    }
 %><%=lineBreak%><%
    }
