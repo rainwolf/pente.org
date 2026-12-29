@@ -23,7 +23,8 @@ Your subscription ends on <%=profileDateFormat.format(dsgPlayerData.getSubscript
 <% } %>
 <br>
 <br>
-<% int floatingHourDays = dsgPlayerStorer.loadFloatingVacationDays(dsgPlayerData.getPlayerID());
+<% Resources resources = (Resources) application.getAttribute(Resources.class.getName());
+   int floatingHourDays = ((CacheTBStorer) resources.getTbGameStorer()).getTBVacation(dsgPlayerData.getPlayerID()).getHoursLeft();
 %>
 You have <%=floatingHourDays / 24%> days and <%=floatingHourDays % 24%> hours left for <%=Calendar.getInstance().get(Calendar.YEAR)%>.
 <br>
