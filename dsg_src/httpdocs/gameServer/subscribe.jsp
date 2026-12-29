@@ -4,7 +4,7 @@
 
 <% List<DSGDonationData> donationList = (List<DSGDonationData>) request.getAttribute("donationList"); %>
 
-<% pageContext.setAttribute("title", "Donations"); %>
+<% pageContext.setAttribute("title", "Subscribe"); %>
 <%@ include file="begin.jsp" %>
 
 
@@ -21,8 +21,7 @@
 %>
 <h3> Subscribe <%= gifter.equals("") ? "" : org.pente.gameServer.client.web.HtmlEscape.html(giftee) %> to Pente.org </h3>
 
-Pente.org is kept running on ads and player subscriptions! If you enjoy playing here please consider purchasing a subscription. The proceeds will be used to pay for server
-hosting, maintain security certificates, and to build a better and even more fun pente.org.<br>
+Pente.org has no ads. Subscriptions pay for hosting and the tools that keep it running. If you enjoy playing here, please consider subscribing.<br>
 <br>
 
 <font color="<%= textColor2 %>"><b>All subscriptions will get you the following extra features:<br>
@@ -31,10 +30,13 @@ hosting, maintain security certificates, and to build a better and even more fun
    - Add a note to your profile!<br>
    - Get access to the database!<br>
    - Participate in more than 1 (King of the) Hill at a time!<br>
-   - Play King of the Hill without limits!<br>
+   - Start as many turn-based King of the Hill challenges as you like!<br>
    - Request undo in turn-based games!<br>
+   - Keep private notes on your turn-based games!<br>
+   - Hide a turn-based game from public view!<br>
+   - Cancel your own beginner invitations!<br>
    - Remove limits on followers!<br>
-   - Broadcast alers to followers or friends!<br>
+   - Broadcast alerts to followers or friends!<br>
 <%--   And optionally, <br>--%>
 <%--   - No more ads!<br>--%>
 </b></font>
@@ -44,7 +46,7 @@ hosting, maintain security certificates, and to build a better and even more fun
 <br>
 <br>
 <u><b>Note:</b></u> The upgrade of your account should happen "near"-instantaneous after payment, if that does not happen within a few minutes, then
-<a href="http://www.pente.org/gameServer/newMessage.jsp?to=rainwolf">message</a> me and I will look into it asap.
+<a href="/gameServer/newMessage.jsp?to=rainwolf">message</a> me and I will look into it asap.
 <br>
 <br>
 
@@ -65,7 +67,7 @@ hosting, maintain security certificates, and to build a better and even more fun
     -->
    <tr>
       <td align="left">
-         <u> 1 Month</u> of unlimited turn-based games and no advertisements, database access included:
+         <u> 1 Month</u> of all subscriber features:
       </td>
       <td align="center">
          1,99 EUR
@@ -105,7 +107,7 @@ hosting, maintain security certificates, and to build a better and even more fun
  -->
    <tr>
       <td align="left">
-         <u> 1 Year</u> of unlimited turn-based games and no advertisements, including database access:
+         <u> 1 Year</u> of all subscriber features:
       </td>
       <td align="center">
          4,99 EUR

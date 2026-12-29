@@ -86,11 +86,14 @@
                - You can upload a picture for your account,<br>
                - You can specify a note with your profile for other people to see,<br>
                - Participate in more than 1 (King of the) Hill at a time!<br>
-               - Play King of the Hill without limits!<br>
+               - Start as many turn-based King of the Hill challenges as you like!<br>
                - Request undo in turn-based games!<br>
+               - Keep private notes on your turn-based games!<br>
+               - Hide a turn-based game from public view!<br>
+               - Cancel your own beginner invitations!<br>
                - Remove limits on followers!<br>
-               - Broadcast alers to followers or friends!<br>
-               - Get acccess to the database.
+               - Broadcast alerts to followers or friends!<br>
+               - Get access to the database.
                <br>
                <b><a href="/gameServer/subscriptions">
                   Subscribe now to Pente.org!</a></b>
@@ -103,9 +106,7 @@
                      profileDateFormat.setTimeZone(tz);
                   }
                %>
-               You have unlimited turn-based
-               games<%=dsgPlayerData.databaseAccess() ? ", database access" : ""%><%=dsgPlayerData.showAds() ? " but you will get advertisements" : ", and you will not see advertisements"%>
-               .<br>
+               You have all subscriber features.<br>
                Your subscription ends
                on <%=dsgPlayerData.hasPlayerDonated() ? "" + profileDateFormat.format(dsgPlayerData.getSubscriptionExpiration()) : ""%>
                .
