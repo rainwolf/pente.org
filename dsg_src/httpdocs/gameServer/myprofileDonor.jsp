@@ -182,13 +182,8 @@ Your subscription ends on <%=dsgPlayerData.hasPlayerDonated()?""+profileDateForm
                      </font>
                      <script src="/res/nameEffects.js" defer></script>
                      <script>
-                        var nameEffectPreviews = {};
-
                         function previewNameEffect(id) {
-                           if (nameEffectPreviews[id]) {
-                              nameEffectPreviews[id]();
-                           }
-                           nameEffectPreviews[id] = PenteNameEffects.watch(document.getElementById("nameEffect" + id), id);
+                           PenteNameEffects.watch(document.getElementById("nameEffect" + id), id);
                         }
                      </script>
                   </td>

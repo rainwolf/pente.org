@@ -43,4 +43,14 @@ function loadCompleteDonor() {
    cd.innerHTML = idoc.body.innerHTML;
    cd.style.height = idoc.body.style.height;
    idoc.body.innerHTML = "";
+   // scripts in the copied html do not run
+   if (cd.querySelector('[data-name-effect]')) {
+      if (window.PenteNameEffects) {
+         PenteNameEffects.scan(cd);
+      } else {
+         var script = document.createElement('script');
+         script.src = '/res/nameEffects.js';
+         document.body.appendChild(script);
+      }
+   }
 }
