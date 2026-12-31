@@ -180,6 +180,10 @@ Your subscription ends on <%=dsgPlayerData.hasPlayerDonated()?""+profileDateForm
                            &nbsp;<%= org.pente.gameServer.core.NameEffect.label(e) %>
                         </label>
                         <% } %>
+                        <span data-name-effects-motion hidden>
+                           Your device reduces motion, so names only play on it if you tick this.<br>
+                           <label><input type="checkbox">Play animated player names on this device anyway</label>
+                        </span>
                      </font>
                      <script src="/res/nameEffects.js" defer></script>
                      <script>
