@@ -148,6 +148,14 @@
             </select>
          </td>
       </tr>
+      <tr data-name-effects-motion hidden>
+         <td>
+            <a name="nameEffects"><h3>Name Effects</h3></a>
+            <label><input type="checkbox">Play animated player names even though my device reduces motion</label><br>
+            <font size="-2">Kept in this browser as soon as you change it, also for the live game room.</font>
+            <script src="/res/nameEffects.js" defer></script>
+         </td>
+      </tr>
       <tr>
          <td>
             <a name="email"><h3>Email</h3></a>
