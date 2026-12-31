@@ -6,6 +6,7 @@ import org.pente.gameServer.core.DSGPlayerData;
 import org.pente.gameServer.core.DSGPlayerGameData;
 import org.pente.gameServer.core.DSGPlayerStoreException;
 import org.pente.gameServer.core.DSGPlayerStorer;
+import org.pente.gameServer.core.NameEffect;
 import org.pente.gameServer.tourney.SignupCheck;
 import org.pente.gameServer.tourney.Tourney;
 import org.pente.gameServer.tourney.TourneyStorer;
@@ -72,11 +73,15 @@ public class IndexResponse {
         public final int onlineFollowing;
         public final boolean personalizeAds;
         public final Long parentPid;
+        public final int nameEffect;
+        public final int nameEffectChoice;
+        public final boolean canChooseNameEffect;
 
         PlayerInfo(String name, int color, boolean showAds, boolean subscriber,
                    int livePlayers, boolean dbAccess, boolean emailMe,
                    int onlineFollowing, boolean personalizeAds,
-                   Long parentPid) {
+                   Long parentPid, int nameEffect, int nameEffectChoice,
+                   boolean canChooseNameEffect) {
             this.name = name;
             this.color = color;
             this.showAds = showAds;
@@ -87,6 +92,9 @@ public class IndexResponse {
             this.onlineFollowing = onlineFollowing;
             this.personalizeAds = personalizeAds;
             this.parentPid = parentPid;
+            this.nameEffect = nameEffect;
+            this.nameEffectChoice = nameEffectChoice;
+            this.canChooseNameEffect = canChooseNameEffect;
         }
     }
 
@@ -139,10 +147,11 @@ public class IndexResponse {
         public final int opponentColor;
         public final int opponentTourneyWinner;
         public final int gameId;
+        public final int opponentEffect;
 
         InvitationEntry(long setId, String gameName, String opponentName, int opponentRating,
                         String color, int daysPerMove, String rated,
-                        int opponentColor, int opponentTourneyWinner, int gameId) {
+                        int opponentColor, int opponentTourneyWinner, int gameId, int opponentEffect) {
             this.setId = setId;
             this.gameName = gameName;
             this.opponentName = opponentName;
@@ -153,6 +162,7 @@ public class IndexResponse {
             this.opponentColor = opponentColor;
             this.opponentTourneyWinner = opponentTourneyWinner;
             this.gameId = gameId;
+            this.opponentEffect = opponentEffect;
         }
     }
 
@@ -168,10 +178,11 @@ public class IndexResponse {
         public final int opponentColor;
         public final int opponentTourneyWinner;
         public final int gameId;
+        public final int opponentEffect;
 
         GameEntry(long gid, String gameName, String opponentName, int opponentRating,
                   String color, int numMoves, String timeLeft, String rated,
-                  int opponentColor, int opponentTourneyWinner, int gameId) {
+                  int opponentColor, int opponentTourneyWinner, int gameId, int opponentEffect) {
             this.gid = gid;
             this.gameName = gameName;
             this.opponentName = opponentName;
@@ -183,6 +194,7 @@ public class IndexResponse {
             this.opponentColor = opponentColor;
             this.opponentTourneyWinner = opponentTourneyWinner;
             this.gameId = gameId;
+            this.opponentEffect = opponentEffect;
         }
     }
 
@@ -197,10 +209,11 @@ public class IndexResponse {
         public final int inviterColor;
         public final int inviterTourneyWinner;
         public final int gameId;
+        public final int inviterEffect;
 
         OpenInvitationEntry(long setId, String gameName, String inviterName, int inviterRating,
                             String color, int daysPerMove, String rated,
-                            int inviterColor, int inviterTourneyWinner, int gameId) {
+                            int inviterColor, int inviterTourneyWinner, int gameId, int inviterEffect) {
             this.setId = setId;
             this.gameName = gameName;
             this.inviterName = inviterName;
@@ -211,6 +224,7 @@ public class IndexResponse {
             this.inviterColor = inviterColor;
             this.inviterTourneyWinner = inviterTourneyWinner;
             this.gameId = gameId;
+            this.inviterEffect = inviterEffect;
         }
     }
 
@@ -222,9 +236,10 @@ public class IndexResponse {
         public final String date;
         public final int fromColor;
         public final int fromTourneyWinner;
+        public final int fromEffect;
 
         MessageEntry(int mid, boolean read, String subject, String from,
-                     String date, int fromColor, int fromTourneyWinner) {
+                     String date, int fromColor, int fromTourneyWinner, int fromEffect) {
             this.mid = mid;
             this.read = read;
             this.subject = subject;
@@ -232,6 +247,7 @@ public class IndexResponse {
             this.date = date;
             this.fromColor = fromColor;
             this.fromTourneyWinner = fromTourneyWinner;
+            this.fromEffect = fromEffect;
         }
     }
 
@@ -406,7 +422,10 @@ public class IndexResponse {
                             emailMe,
                             onlineFollowing,
                             personalizeAds,
-                            playerData.getParentPid()
+                            playerData.getParentPid(),
+                            playerData.getNameEffect(),
+                            playerData.getNameEffectChoice(),
+                            NameEffect.isAllowed(playerData.getSubscriberLevel())
                     ),
                     buildKoth(myPID, subscriber),
                     buildRatingStats(dateFormat),
@@ -526,7 +545,8 @@ public class IndexResponse {
                         ratedStr,
                         MobileJsonHelper.playerColorNonZero(d),
                         d.getTourneyWinner(),
-                        s.getGame1().getGame()
+                        s.getGame1().getGame(),
+                        d.getNameEffect()
                 ));
             }
             return result;
@@ -549,6 +569,7 @@ public class IndexResponse {
                 int opponentRating;
                 int opponentColor;
                 int opponentTourneyWinner;
+                int opponentEffect;
 
                 if (pid != 0) {
                     DSGPlayerData d = playerStorer.loadPlayer(pid);
@@ -557,11 +578,13 @@ public class IndexResponse {
                     opponentRating = MobileJsonHelper.playerRating(gd);
                     opponentColor = MobileJsonHelper.playerColorNonZero(d);
                     opponentTourneyWinner = d.getTourneyWinner();
+                    opponentEffect = d.getNameEffect();
                 } else {
                     opponentName = openInvitationLabel(s);
                     opponentRating = 1600;
                     opponentColor = 0;
                     opponentTourneyWinner = 0;
+                    opponentEffect = NameEffect.NONE;
                 }
 
                 result.add(new InvitationEntry(
@@ -570,7 +593,7 @@ public class IndexResponse {
                         opponentName, opponentRating, color,
                         s.getGame1().getDaysPerMove(), ratedStr,
                         opponentColor, opponentTourneyWinner,
-                        s.getGame1().getGame()
+                        s.getGame1().getGame(), opponentEffect
                 ));
             }
             return result;
@@ -597,7 +620,8 @@ public class IndexResponse {
                         ratedStr,
                         MobileJsonHelper.playerColorNonZero(d),
                         d.getTourneyWinner(),
-                        g.getGame()
+                        g.getGame(),
+                        d.getNameEffect()
                 ));
             }
             return result;
@@ -633,7 +657,8 @@ public class IndexResponse {
                         ratedStr,
                         MobileJsonHelper.playerColorNonZero(d),
                         d.getTourneyWinner(),
-                        s.getGame1().getGame()
+                        s.getGame1().getGame(),
+                        d.getNameEffect()
                 ));
             }
             return result;
@@ -652,7 +677,8 @@ public class IndexResponse {
                         from.getName(),
                         messageDateFormat.format(m.getCreationDate()),
                         MobileJsonHelper.playerColorNonZero(from),
-                        from.getTourneyWinner()
+                        from.getTourneyWinner(),
+                        from.getNameEffect()
                 ));
             }
             return result;

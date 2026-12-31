@@ -25,15 +25,17 @@ public class KothResponse {
         public final int color;
         public final int tourneyWinner;
         public final String lastGame;
+        public final int nameEffect;
 
         PlayerEntry(String name, int rating, boolean canChallenge,
-                    int color, int tourneyWinner, String lastGame) {
+                    int color, int tourneyWinner, String lastGame, int nameEffect) {
             this.name = name;
             this.rating = rating;
             this.canChallenge = canChallenge;
             this.color = color;
             this.tourneyWinner = tourneyWinner;
             this.lastGame = lastGame;
+            this.nameEffect = nameEffect;
         }
     }
 
@@ -100,7 +102,8 @@ public class KothResponse {
                         withinRange && canChallengeThem,
                         MobileJsonHelper.playerColor(d),
                         d.getTourneyWinner(),
-                        dateFormat.format(player.getLastGame())
+                        dateFormat.format(player.getLastGame()),
+                        d.getNameEffect()
                 ));
             }
             result.add(stepEntries);

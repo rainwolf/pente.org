@@ -26,7 +26,7 @@
          if (gameData != null) {
             ratingInt = (int) gameData.getRating();
          }
-%><%="0;" + playerData.getName() + ";" + (playerData.hasPlayerDonated() ? 1 : 0) + ";" + (playerData.hasPlayerDonated() ? playerData.getNameColorRGB() : 0) + ";" + playerData.getTourneyWinner() + ";" + ratingInt %>
+%><%="0;" + playerData.getName() + ";" + (playerData.hasPlayerDonated() ? 1 : 0) + ";" + (playerData.hasPlayerDonated() ? playerData.getNameColorRGB() : 0) + ";" + playerData.getTourneyWinner() + ";" + ratingInt + ";" + playerData.getNameEffect() %>
 <%
    }
    for (long pid : following) {
@@ -36,7 +36,7 @@
       if (gameData != null) {
          ratingInt = (int) gameData.getRating();
       }
-%><%="1;" + playerData.getName() + ";" + (playerData.hasPlayerDonated() ? 1 : 0) + ";" + (playerData.hasPlayerDonated() ? playerData.getNameColorRGB() : 0) + ";" + playerData.getTourneyWinner() + ";" + ratingInt %>
+%><%="1;" + playerData.getName() + ";" + (playerData.hasPlayerDonated() ? 1 : 0) + ";" + (playerData.hasPlayerDonated() ? playerData.getNameColorRGB() : 0) + ";" + playerData.getTourneyWinner() + ";" + ratingInt + ";" + playerData.getNameEffect() %>
 <%
       }
    }

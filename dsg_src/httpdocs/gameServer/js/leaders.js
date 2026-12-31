@@ -65,6 +65,16 @@ function loadComplete() {
    cd.style.height = idoc.body.style.height;
    idoc.body.innerHTML = "";
    cd.className = cd.className.replace(/boxload/g, " ");
+   // scripts in the copied html do not run
+   if (cd.querySelector('[data-name-effect]')) {
+      if (window.PenteNameEffects) {
+         PenteNameEffects.scan(cd);
+      } else {
+         var script = document.createElement('script');
+         script.src = '/res/nameEffects.js';
+         document.body.appendChild(script);
+      }
+   }
 }
 
 function moreStats() {

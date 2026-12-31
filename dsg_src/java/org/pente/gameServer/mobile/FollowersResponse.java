@@ -19,6 +19,7 @@ public class FollowersResponse {
         public final int color;
         public final int tourneyWinner;
         public final int rating;
+        public final int nameEffect;
 
         public PlayerEntry(DSGPlayerData d, int game) {
             DSGPlayerGameData gameData = d.getPlayerGameData(game);
@@ -27,6 +28,7 @@ public class FollowersResponse {
             this.color = MobileJsonHelper.playerColor(d);
             this.tourneyWinner = d.getTourneyWinner();
             this.rating = gameData != null ? (int) gameData.getRating() : 1600;
+            this.nameEffect = d.getNameEffect();
         }
     }
 

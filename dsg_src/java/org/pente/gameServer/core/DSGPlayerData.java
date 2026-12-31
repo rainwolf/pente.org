@@ -41,6 +41,14 @@ public interface DSGPlayerData extends Cloneable, java.io.Serializable {
 
     public int getNameColorRGB();
 
+    /** The stored choice, see {@link NameEffect}. */
+    public void setNameEffectChoice(int choice);
+
+    public int getNameEffectChoice();
+
+    /** The effect to draw now, {@link NameEffect#NONE} without an active subscription that includes it. */
+    public int getNameEffect();
+
     public boolean hasPlayerDonated();
 
     public void setSubscriberLevel(int subscriberLevel);

@@ -353,6 +353,15 @@ public class ChangeProfileServlet extends HttpServlet {
                             }
                         }
 
+                        String nameEffectStr = params.get("changeNameEffect");
+                        int nameEffect = -1;
+                        if (nameEffectStr != null && NameEffect.isAllowed(dsgPlayerData.getSubscriberLevel())) {
+                            nameEffect = NameEffect.parseChoice(nameEffectStr);
+                            if (nameEffect == -1) {
+                                changeProfileError = "Name effect invalid.";
+                            }
+                        }
+
                         String note = params.get("note");
                         String avatarContentType = null;
                         byte avatarBytes[] = null;
@@ -386,6 +395,9 @@ public class ChangeProfileServlet extends HttpServlet {
 
                             if (nameColor != null) {
                                 dsgPlayerData.setNameColor(nameColor);
+                            }
+                            if (nameEffect != -1) {
+                                dsgPlayerData.setNameEffectChoice(nameEffect);
                             }
                             dsgPlayerData.setNote(note);
                             if (avatarFileItem != null) {
