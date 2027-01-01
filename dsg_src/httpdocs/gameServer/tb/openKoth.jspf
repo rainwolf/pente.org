@@ -1,0 +1,22 @@
+<%!
+   /**
+    * Free players with 2 or more King of the Hill sets, invitations included, are not offered open ones:
+    * newcomers took them all and then never came back.
+    */
+   private static boolean mayTakeOpenKoth(org.pente.gameServer.core.DSGPlayerData player,
+                                          java.util.List<org.pente.turnBased.TBSet> sets,
+                                          org.pente.kingOfTheHill.CacheKOTHStorer kothStorer) {
+      if (player.hasPlayerDonated()) {
+         return true;
+      }
+      int kothSets = 0;
+      for (org.pente.turnBased.TBSet set : sets) {
+         if (kothStorer.getEventId(set.getGame1().getGame()) == set.getGame1().getEventId()
+            && (set.getState() == org.pente.turnBased.TBSet.STATE_ACTIVE
+            || set.getState() == org.pente.turnBased.TBSet.STATE_NOT_STARTED)) {
+            kothSets++;
+         }
+      }
+      return kothSets < 2;
+   }
+%>

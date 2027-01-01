@@ -53,11 +53,6 @@
    long kingPid = 0;
    if (hill != null && !hill.getSteps().isEmpty()) {
       boolean canIchallenge = hill.hasPlayer(myPid);
-      if (game > 50) {
-         if (!dsgPlayerData.hasPlayerDonated()) {
-            canIchallenge = canIchallenge && kothStorer.canPlayerBeChallenged(game, myPid);
-         }
-      }
       int myStep = -1;
       if (canIchallenge) {
          myStep = hill.myStep(myPid);

@@ -50,12 +50,10 @@
                <% for (int i = 1; i < 40; i++) { %>
                <img src="/gameServer/images/kothcrown<%=i%>.png">
                <%}%></li>
-            <li>non-subscribers who don't play any King of the Hill games for 62 days are removed from the hill,
-               subscribers have 100 days leeway,
+            <li>players who don't play any King of the Hill games for 62 days are removed from the hill,
+               <a href="https://pente.org/gameServer/subscriptions">subscribers</a> have 100 days leeway,
             </li>
-            <li>non-subscribers can only participate in one hill, <a href="https://pente.org/gameServer/subscriptions">subscribers</a>
-               can participate in all hills,
-            </li>
+            <li>you can participate in as many hills as you like,</li>
             <li>live games must be played in the King of the Hill room and must be rated in order to count.</li>
          </ul>
 
@@ -63,15 +61,14 @@
          <br>
          Turn-based King of the Hill have a few more rules to consider:
          <ul>
-            <li>non-subscribers can only play 2 sets at any given time, this includes active sets, sent invitations, and
-               invitations you haven't responded to yet,
+            <li>you can send out as many challenges as you like, but when you have 5 or more ongoing sets on a hill,
+               including waiting invitations, you cannot be challenged on that hill anymore,
             </li>
-            <li>non-subscribers who don't play any King of the Hill games for 31 days are removed from the hill, for
+            <li>open hill invitations of other players are hidden from non-subscribers who have 2 or more ongoing sets on all
+               hills together, including waiting invitations,
+            </li>
+            <li>players who don't play any King of the Hill games for 31 days are removed from the hill, for
                subscribers, this limit is set at 100 days,
-            </li>
-            <li><a href="https://pente.org/gameServer/subscriptions">subscribers</a> can play unlimited KotH games, when
-               <a href="https://pente.org/gameServer/subscriptions">subscribers</a> have 5 or more ongoing KotH sets,
-               including waiting invitations, they cannot be challenged anymore, but can still send out challenges,
             </li>
             <li>if your opponent leaves the hill before the set is over, the result still counts towards your hill
                position,
@@ -170,10 +167,6 @@
                            style="margin-right:6px; margin-left: 6px"><span>Join this hill</span></a>
                      </form>
                      <%
-                        if (!dsgPlayerData.hasPlayerDonated()) { %>
-                     <u><b>note:</b></u> you will be automatically removed from any other hills you are in when you
-                     join.
-                     <% }
                      }
                      %>
 
@@ -184,7 +177,7 @@
 
                   <!-- </tr> -->
                   <%
-                     if (hill != null && iAmMember && game > 50 && (dsgPlayerData.hasPlayerDonated() || kothStorer.canPlayerBeChallenged(game, myPid))) {
+                     if (hill != null && iAmMember && game > 50) {
                   %>
                   <!-- <tr align="top"> -->
                   <td>
@@ -229,9 +222,6 @@
                      boolean canIchallenge = true;
                      if (game > 50) {
                         canIchallenge = iAmMember;
-                        if (!dsgPlayerData.hasPlayerDonated()) {
-                           canIchallenge = canIchallenge && kothStorer.canPlayerBeChallenged(game, myPid);
-                        }
                      }
                      int myStep = -1;
                      if (canIchallenge) {

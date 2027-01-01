@@ -253,10 +253,8 @@ public class NewGameServlet extends HttpServlet {
                     error = inviteePlayerData.getName() + " hasn't joined the King of the Hill for turn-based " + GridStateFactory.getGameName(game) + " yet.";
                 } else if (stepsBetween * stepsBetween > 4) {
                     error = inviteePlayerData.getName() + " is " + stepsBetween + " apart from you, it should be 2 or less.";
-                } else if (!invitePlayerData.hasPlayerDonated() && !kothStorer.canPlayerBeChallenged(game, pid1)) {
-                    error = "You are already playing 2 or more King of the Hill games for turn-based " + GridStateFactory.getGameName(game) + ", subscribers don't have this limit.";
                 } else if (pid2 != 0 && !kothStorer.canPlayerBeChallenged(game, pid2)) {
-                    error = inviteePlayerData.getName() + " is already playing 2 or more King of the Hill games for turn-based " + GridStateFactory.getGameName(game) + ", they cannot accept more at this time.";
+                    error = inviteePlayerData.getName() + " is already playing 5 or more King of the Hill sets for turn-based " + GridStateFactory.getGameName(game) + ", they cannot accept more at this time.";
                 }
             }
         }

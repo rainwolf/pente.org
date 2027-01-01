@@ -1,4 +1,4 @@
-<%@ page import="org.pente.game.*,
+<%@ include file="tb/openKoth.jspf" %><%@ page import="org.pente.game.*,
                  org.pente.turnBased.*,
                  java.util.*,
                  java.security.MessageDigest,
@@ -167,20 +167,19 @@
                iterator.remove();
                continue;
             } else {
-               if (!meData.hasPlayerDonated() && !kothStorer.canPlayerBeChallenged(game, myPID)) {
+               if (!mayTakeOpenKoth(meData, currentSets, kothStorer)) {
                   openTBgames--;
                   iterator.remove();
                   continue;
-               } else {
-                  int stepsBetween = hill.stepsBetween(myPID, s.getInviterPid());
-                  if (stepsBetween < 0) {
-                     stepsBetween *= -1;
-                  }
-                  if (stepsBetween > 2) {
-                     openTBgames--;
-                     iterator.remove();
-                     continue;
-                  }
+               }
+               int stepsBetween = hill.stepsBetween(myPID, s.getInviterPid());
+               if (stepsBetween < 0) {
+                  stepsBetween *= -1;
+               }
+               if (stepsBetween > 2) {
+                  openTBgames--;
+                  iterator.remove();
+                  continue;
                }
             }
          }

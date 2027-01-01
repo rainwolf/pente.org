@@ -1,4 +1,4 @@
-<%@ page import="org.pente.database.*,
+<%@ include file="../tb/openKoth.jspf" %><%@ page import="org.pente.database.*,
                  org.pente.game.*,
                  org.pente.turnBased.*,
                  org.pente.gameServer.core.*,
@@ -180,20 +180,19 @@ for (Iterator<TBSet> iterator = waitingSets.iterator(); iterator.hasNext();) {
                 iterator.remove();
                 continue;
             } else {
-                if (!meData.hasPlayerDonated() && !kothStorer.canPlayerBeChallenged(game, myPID)) {
+                if (!mayTakeOpenKoth(meData, currentSets, kothStorer)) {
                     openTBgames--;
                     iterator.remove();
                     continue;
-                } else {
-                    int stepsBetween = hill.stepsBetween(myPID, s.getInviterPid());
-                    if (stepsBetween < 0) {
-                        stepsBetween *= -1;
-                    }
-                    if (stepsBetween > 2) {
-                        openTBgames--;
-                        iterator.remove();
-                        continue;
-                    }
+                }
+                int stepsBetween = hill.stepsBetween(myPID, s.getInviterPid());
+                if (stepsBetween < 0) {
+                    stepsBetween *= -1;
+                }
+                if (stepsBetween > 2) {
+                    openTBgames--;
+                    iterator.remove();
+                    continue;
                 }
             }
 //        }
@@ -366,7 +365,7 @@ showAds = false;
 King of the Hill<%
 Hill hill;
 int game;
-boolean canSendOpenKotH = false, amImember = false;
+boolean amImember = false;
 //hill = kothStorer.loadHill(game);
 long kingPid = 0;
 for (int gameInt: GridStateFactory.TB_GAMES) {
@@ -375,9 +374,8 @@ if (hill == null) {
     continue;
 }
 kingPid = hill.getKing();
-if (!subscriber) {canSendOpenKotH = kothStorer.canPlayerBeChallenged(gameInt, myPID);} 
 amImember = hill.hasPlayer(myPID); %>
-<%="update app;" + ((hill != null)?hill.getNumPlayers():0) + ";" + ((hill != null && amImember)?1:0) + ";" + ((kingPid == myPID)?1:0) + ";" + ((kingPid != 0)?dsgPlayerStorer.loadPlayer(kingPid).getName():"") + ";" + ((amImember && (subscriber || canSendOpenKotH))?"1":"0") + ";" + gameInt%><%
+<%="update app;" + ((hill != null)?hill.getNumPlayers():0) + ";" + ((hill != null && amImember)?1:0) + ";" + ((kingPid == myPID)?1:0) + ";" + ((kingPid != 0)?dsgPlayerStorer.loadPlayer(kingPid).getName():"") + ";" + (amImember?"1":"0") + ";" + gameInt%><%
 }
 for (int gameInt: GridStateFactory.LIVE_GAMES) {
 if (gameInt%2 == 0) { continue; }
@@ -386,9 +384,8 @@ if (hill == null || hill.getMembers().isEmpty()) {
     continue;
 }
 kingPid = hill.getKing();
-if (!subscriber) {canSendOpenKotH = kothStorer.canPlayerBeChallenged(gameInt, myPID);} 
 amImember = hill.hasPlayer(myPID); %>
-<%="update app;" + ((hill != null)?hill.getNumPlayers():0) + ";" + ((hill != null && amImember)?1:0) + ";" + ((kingPid == myPID)?1:0) + ";" + ((kingPid != 0)?dsgPlayerStorer.loadPlayer(kingPid).getName():"") + ";" + ((amImember && (subscriber || canSendOpenKotH))?"1":"0") + ";" + gameInt%><%
+<%="update app;" + ((hill != null)?hill.getNumPlayers():0) + ";" + ((hill != null && amImember)?1:0) + ";" + ((kingPid == myPID)?1:0) + ";" + ((kingPid != 0)?dsgPlayerStorer.loadPlayer(kingPid).getName():"") + ";" + (amImember?"1":"0") + ";" + gameInt%><%
 }
 for (int gameInt: GridStateFactory.LIVE_GAMES) {
 if (gameInt%2 == 1) { continue; }
@@ -397,9 +394,8 @@ if (hill == null || hill.getMembers().isEmpty()) {
     continue;
 }
 kingPid = hill.getKing();
-if (!subscriber) {canSendOpenKotH = kothStorer.canPlayerBeChallenged(gameInt, myPID);} 
 amImember = hill.hasPlayer(myPID); %>
-<%="update app;" + ((hill != null)?hill.getNumPlayers():0) + ";" + ((hill != null && amImember)?1:0) + ";" + ((kingPid == myPID)?1:0) + ";" + ((kingPid != 0)?dsgPlayerStorer.loadPlayer(kingPid).getName():"") + ";" + ((amImember && (subscriber || canSendOpenKotH))?"1":"0") + ";" + gameInt%><%
+<%="update app;" + ((hill != null)?hill.getNumPlayers():0) + ";" + ((hill != null && amImember)?1:0) + ";" + ((kingPid == myPID)?1:0) + ";" + ((kingPid != 0)?dsgPlayerStorer.loadPlayer(kingPid).getName():"") + ";" + (amImember?"1":"0") + ";" + gameInt%><%
 }
 %>
 Rating Stats<%
