@@ -11,7 +11,7 @@
    data-name-effect="<%= d.getNameEffect() %>"><%= d.getName() %></span><% } else { %><%= d.getName() %><% } %><% if (d.hasPlayerDonated()) { %></span><% } %></a><%@ include
    file="tournaments/crown.jspf" %></span><%
    if (d.getNameEffect() != 0 && request.getAttribute("nameEffectsLoaded") == null) {
-      request.setAttribute("nameEffectsLoaded", Boolean.TRUE); %><script src="/res/nameEffects.js" defer></script><% }
+      request.setAttribute("nameEffectsLoaded", Boolean.TRUE); %><script src="/gameServer/js/nameEffects.js" defer></script><% }
    }
 }
 %>

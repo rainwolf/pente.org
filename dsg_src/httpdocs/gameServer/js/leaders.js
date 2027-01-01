@@ -71,7 +71,7 @@ function loadComplete() {
          PenteNameEffects.scan(cd);
       } else {
          var script = document.createElement('script');
-         script.src = '/res/nameEffects.js';
+         script.src = '/gameServer/js/nameEffects.js';
          document.body.appendChild(script);
       }
    }

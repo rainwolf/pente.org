@@ -112,7 +112,7 @@
                   String nameHtml = dsgPlayerData.getName();
                   if (dsgPlayerData.getNameEffect() != 0 && dsgPlayerData.getNameColorRGB() != 0) {
                      nameHtml = String.format("<span data-name-effect=\"%d\" style=\"font-size:20px;color:#%06x\">%s</span>"
-                           + "<script src=\"/res/nameEffects.js\" defer></script>",
+                           + "<script src=\"/gameServer/js/nameEffects.js\" defer></script>",
                         dsgPlayerData.getNameEffect(), dsgPlayerData.getNameColorRGB() & 0xffffff, nameHtml);
                   } %>
                <% if (name.equals("rainwolf")) { %>

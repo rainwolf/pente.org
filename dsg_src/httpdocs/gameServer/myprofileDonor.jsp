@@ -185,7 +185,7 @@ Your subscription ends on <%=dsgPlayerData.hasPlayerDonated()?""+profileDateForm
                            <label><input type="checkbox">Play animated player names on this device anyway</label>
                         </span>
                      </font>
-                     <script src="/res/nameEffects.js" defer></script>
+                     <script src="/gameServer/js/nameEffects.js" defer></script>
                      <script>
                         function previewNameEffect(id) {
                            PenteNameEffects.watch(document.getElementById("nameEffect" + id), id);
