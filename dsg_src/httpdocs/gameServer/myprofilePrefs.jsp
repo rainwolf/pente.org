@@ -153,7 +153,7 @@
             <a name="nameEffects"><h3>Name Effects</h3></a>
             <label><input type="checkbox">Play animated player names even though my device reduces motion</label><br>
             <font size="-2">Kept in this browser as soon as you change it, also for the live game room.</font>
-            <script src="/res/nameEffects.js" defer></script>
+            <script src="/gameServer/js/nameEffects.js" defer></script>
          </td>
       </tr>
       <tr>
