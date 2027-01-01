@@ -20,6 +20,9 @@ public class CacheKOTHStorer implements KOTHStorer {
     private Category log4j = Category.getInstance(
             CacheKOTHStorer.class.getName());
 
+    /** A player with this many sets on a hill, waiting invitations included, cannot be challenged there. */
+    static final int MAX_SETS_PER_HILL = 5;
+
     private MySQLKOTHStorer baseStorer;
     private CacheDSGPlayerStorer dsgPlayerStorer;
 
@@ -145,44 +148,6 @@ public class CacheKOTHStorer implements KOTHStorer {
             return;
         }
         synchronized (cacheKotHLock) {
-            try {
-                if (!dsgPlayerStorer.loadPlayer(pid).hasPlayerDonated()) {
-                    for (int gameId : GridStateFactory.ALL_GAMES) {
-                        Hill hill = loadHill(gameId);
-                        if (hill == null) {
-                            continue;
-                        }
-                        if (hill.getHillID() == hill_id) {
-                            continue;
-                        }
-                        long oldKingPid = hill.getKing();
-                        if (hill.removePlayer(pid)) {
-                            long newKingPid = hill.getKing();
-                            baseStorer.removePlayerFromHill(hill.getHillID(), pid);
-                            storeHill(hill);
-                            if (oldKingPid != newKingPid) {
-                                for (int liveGame : GridStateFactory.LIVE_GAMES) {
-                                    if (hill.getHillID() == getEventId(liveGame)) {
-                                        adjustCrown(liveGame);
-                                        break;
-                                    }
-                                }
-                                for (int tbGame : GridStateFactory.TB_GAMES) {
-                                    if (hill.getHillID() == getEventId(tbGame)) {
-                                        adjustCrown(tbGame);
-                                        break;
-                                    }
-                                }
-                            }
-                            if (game > 50) {
-                                fixTBinvitations(game, pid);
-                            }
-                        }
-                    }
-                }
-            } catch (DSGPlayerStoreException e) {
-                log4j.error("Error : CacheKOTHStorer.addPlayer " + e);
-            }
             Hill hill = pente_cache.hget(RedisConnectionManager.GAME_TO_KOTH_HILL, hill_id);
             if (hill == null) {
                 hill = new Hill();
@@ -390,33 +355,19 @@ public class CacheKOTHStorer implements KOTHStorer {
             return false;
         }
         try {
-            int limit = 1;
             DSGPlayerData playerData = dsgPlayerStorer.loadPlayer(pid);
             if (playerData == null) {
                 return false;
-            }
-            boolean subscriber = playerData.hasPlayerDonated();
-            if (subscriber) {
-                limit = 4;
             }
             int ongoingGames = 0;
 
             List<TBSet> setsPlaying = tbStorer.loadSets(pid);
             for (TBSet set : setsPlaying) {
-                if (subscriber && set.getGame1().getEventId() == hill_id && (set.getState() == TBSet.STATE_ACTIVE || set.getState() == TBSet.STATE_NOT_STARTED)) {
-                    ongoingGames += 1;
-                } else if (!subscriber && getEventId(set.getGame1().getGame()) == set.getGame1().getEventId() && (set.getState() == TBSet.STATE_ACTIVE || set.getState() == TBSet.STATE_NOT_STARTED)) {
+                if (set.getGame1().getEventId() == hill_id && (set.getState() == TBSet.STATE_ACTIVE || set.getState() == TBSet.STATE_NOT_STARTED)) {
                     ongoingGames += 1;
                 }
-                if (ongoingGames > limit) {
-                    break;
-                }
             }
-            if (ongoingGames > limit) {
-                return false;
-            } else {
-                return true;
-            }
+            return ongoingGames < MAX_SETS_PER_HILL;
         } catch (TBStoreException e) {
             log4j.error("Error: CacheKOTHStorer.canPlayerBeChallenged TBStoreException (" + game + ", " + pid + ")" + e);
         } catch (DSGPlayerStoreException e) {

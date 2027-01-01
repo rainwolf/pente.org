@@ -29,8 +29,6 @@ Pente.org has no ads. Subscriptions pay for hosting and the tools that keep it r
    - Upload a picture of yourself to your profile!<br>
    - Add a note to your profile!<br>
    - Get access to the database!<br>
-   - Participate in more than 1 (King of the) Hill at a time!<br>
-   - Start as many turn-based King of the Hill challenges as you like!<br>
    - Request undo in turn-based games!<br>
    - Keep private notes on your turn-based games!<br>
    - Hide a turn-based game from public view!<br>

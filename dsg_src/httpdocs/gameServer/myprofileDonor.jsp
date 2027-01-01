@@ -85,8 +85,6 @@
                - You can change the color of your name in the live game room,<br>
                - You can upload a picture for your account,<br>
                - You can specify a note with your profile for other people to see,<br>
-               - Participate in more than 1 (King of the) Hill at a time!<br>
-               - Start as many turn-based King of the Hill challenges as you like!<br>
                - Request undo in turn-based games!<br>
                - Keep private notes on your turn-based games!<br>
                - Hide a turn-based game from public view!<br>

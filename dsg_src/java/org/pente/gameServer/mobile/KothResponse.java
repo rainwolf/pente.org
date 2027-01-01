@@ -60,9 +60,6 @@ public class KothResponse {
         }
 
         boolean canIchallenge = hill.hasPlayer(myPid);
-        if (game > 50 && !myData.hasPlayerDonated()) {
-            canIchallenge = canIchallenge && kothStorer.canPlayerBeChallenged(game, myPid);
-        }
         int myStep = canIchallenge ? hill.myStep(myPid) : -1;
         DateFormat dateFormat = new SimpleDateFormat("MM/dd/yyyy");
 

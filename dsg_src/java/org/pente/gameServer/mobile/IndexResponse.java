@@ -427,7 +427,7 @@ public class IndexResponse {
                             playerData.getNameEffectChoice(),
                             NameEffect.isAllowed(playerData.getSubscriberLevel())
                     ),
-                    buildKoth(myPID, subscriber),
+                    buildKoth(myPID),
                     buildRatingStats(dateFormat),
                     buildInvitesReceived(myPID),
                     buildInvitesSent(myPID),
@@ -447,42 +447,40 @@ public class IndexResponse {
                     hasTbGamesLimit ? gamesLimit : -1);
         }
 
-        private List<KothEntry> buildKoth(long myPID, boolean subscriber) throws DSGPlayerStoreException {
+        private List<KothEntry> buildKoth(long myPID) throws DSGPlayerStoreException {
             List<KothEntry> result = new ArrayList<>();
-            addKothEntries(result, GridStateFactory.TB_GAMES, myPID, subscriber, false);
-            addKothEntries(result, GridStateFactory.LIVE_GAMES, myPID, subscriber, true);  // odd first
+            addKothEntries(result, GridStateFactory.TB_GAMES, myPID, false);
+            addKothEntries(result, GridStateFactory.LIVE_GAMES, myPID, true);  // odd first
             return result;
         }
 
         private void addKothEntries(List<KothEntry> result, int[] gameIds,
-                                    long myPID, boolean subscriber, boolean liveGames) throws DSGPlayerStoreException {
+                                    long myPID, boolean liveGames) throws DSGPlayerStoreException {
             // For live games the JSP outputs odd IDs first, then even IDs
             if (liveGames) {
                 for (int gameInt : gameIds) {
                     if (gameInt % 2 == 0) continue;
-                    addKothEntry(result, gameInt, myPID, subscriber);
+                    addKothEntry(result, gameInt, myPID);
                 }
                 for (int gameInt : gameIds) {
                     if (gameInt % 2 == 1) continue;
-                    addKothEntry(result, gameInt, myPID, subscriber);
+                    addKothEntry(result, gameInt, myPID);
                 }
             } else {
                 for (int gameInt : gameIds) {
-                    addKothEntry(result, gameInt, myPID, subscriber);
+                    addKothEntry(result, gameInt, myPID);
                 }
             }
         }
 
         private void addKothEntry(List<KothEntry> result, int gameInt,
-                                  long myPID, boolean subscriber) throws DSGPlayerStoreException {
+                                  long myPID) throws DSGPlayerStoreException {
             Hill hill = kothStorer.loadHill(gameInt);
             if (hill == null) return;
             if (gameInt > 50 && (hill.getMembers() == null || hill.getMembers().isEmpty())) return;
 
             long kingPid = hill.getKing();
             boolean amImember = hill.hasPlayer(myPID);
-            boolean canSendOpenKotH = subscriber
-                    || kothStorer.canPlayerBeChallenged(gameInt, myPID);
             String kingName = "";
             if (kingPid != 0) {
                 DSGPlayerData king = playerStorer.loadPlayer(kingPid);
@@ -493,7 +491,7 @@ public class IndexResponse {
                     amImember,
                     kingPid == myPID,
                     kingName,
-                    amImember && canSendOpenKotH,
+                    amImember,
                     gameInt
             ));
         }

@@ -1,4 +1,4 @@
-<%@ page import="org.pente.game.*, org.pente.turnBased.*, org.pente.kingOfTheHill.*" %>
+<%@ include file="openKoth.jspf" %><%@ page import="org.pente.game.*, org.pente.turnBased.*, org.pente.kingOfTheHill.*" %>
 
 <% pageContext.setAttribute("title", "Play Turn-Based"); %>
 
@@ -114,20 +114,19 @@
                iterator.remove();
                continue;
             } else {
-               if (!meData.hasPlayerDonated() && !kothStorer.canPlayerBeChallenged(game, myPID)) {
+               if (!mayTakeOpenKoth(meData, currentSets, kothStorer)) {
                   openTBgames--;
                   iterator.remove();
                   continue;
-               } else {
-                  int stepsBetween = hill.stepsBetween(myPID, s.getInviterPid());
-                  if (stepsBetween < 0) {
-                     stepsBetween *= -1;
-                  }
-                  if (stepsBetween > 2) {
-                     openTBgames--;
-                     iterator.remove();
-                     continue;
-                  }
+               }
+               int stepsBetween = hill.stepsBetween(myPID, s.getInviterPid());
+               if (stepsBetween < 0) {
+                  stepsBetween *= -1;
+               }
+               if (stepsBetween > 2) {
+                  openTBgames--;
+                  iterator.remove();
+                  continue;
                }
 
             }
