@@ -117,7 +117,8 @@ public class FakeAppleStore implements AppleStore {
             boolean expiring = AppleStates.isLive(r.state) && r.expiryTimeMs != null
                     && r.expiryTimeMs.longValue() < nowMs + 2 * PlayProducts.DAY_MS;
             boolean recent = r.updatedMs >= nowMs - 35 * PlayProducts.DAY_MS;
-            if (expiring || recent) {
+            boolean renewalUnknown = AppleStates.isLive(r.state) && r.willRenew == null;
+            if (expiring || recent || renewalUnknown) {
                 result.add(r.copy());
             }
         }

@@ -125,6 +125,19 @@ public class AppleFakesTest extends TestCase {
         assertNull(store.find("p").willRenew);
     }
 
+    public void testUnknownRenewalIsPolledHoweverFarTheExpiry() throws Exception {
+        FakeAppleStore store = new FakeAppleStore(clock);
+        AppleRow r = row("far", "1YRNOADSORLIMITS", AppleStates.ACTIVE, Long.valueOf(now + 300 * DAY));
+        r.willRenew = null;
+        store.upsert(r);
+        now += 36 * DAY; // past "updated in the last 35 days"
+        assertEquals(1, store.subscriptionsToPoll(now).size());
+        r.willRenew = Boolean.FALSE;
+        store.upsert(r);
+        now += 36 * DAY;
+        assertEquals(0, store.subscriptionsToPoll(now).size());
+    }
+
     public void testLiveSubscriptionStatesNewestFirst() throws Exception {
         FakeAppleStore store = new FakeAppleStore(clock);
         // oldest first, so the expected order is not the insertion order

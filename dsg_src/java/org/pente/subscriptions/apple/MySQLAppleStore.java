@@ -225,7 +225,7 @@ public class MySQLAppleStore implements AppleStore {
                 try (PreparedStatement stmt = con.prepareStatement(
                         "SELECT " + COLUMNS + " FROM dsg_subscribers_apple WHERE product_id IN ("
                                 + SubscriptionTier.marks(tiers.size()) + ") AND ("
-                                + "(state IN (?, ?, ?) AND expiry_time < ?) OR updated >= ?) "
+                                + "(state IN (?, ?, ?) AND (expiry_time < ? OR will_renew IS NULL)) OR updated >= ?) "
                                 + "ORDER BY created, original_transaction_id")) {
                     int i = setStrings(stmt, 1, tiers);
                     stmt.setString(i++, AppleStates.ACTIVE);

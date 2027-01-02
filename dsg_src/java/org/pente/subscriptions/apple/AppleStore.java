@@ -29,7 +29,8 @@ public interface AppleStore {
 
     /**
      * 6-hour sweep (spec §4.7): subscription rows in ACTIVE, GRACE or BILLING_RETRY whose expiry_time is less than
-     * 2 days ahead or already past, plus subscription rows in any state updated in the last 35 days
+     * 2 days ahead or already past or whose renewal is unknown, plus subscription rows in any state updated in the
+     * last 35 days
      */
     List<AppleRow> subscriptionsToPoll(long nowMs) throws PlayStoreException;
 

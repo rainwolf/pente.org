@@ -519,6 +519,10 @@
         </java>
         <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
             <classpath refid="test-classpath"/>
+            <arg value="org.pente.subscriptions.apple.test.AppleTierSyncTest"/>
+        </java>
+        <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
+            <classpath refid="test-classpath"/>
             <arg value="org.pente.subscriptions.apple.test.AppleOneTimeSyncTest"/>
         </java>
         <java classname="junit.textui.TestRunner" fork="true" failonerror="true">
