@@ -11,6 +11,8 @@ import org.pente.subscriptions.play.AndroidPurchaseRow;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.PlayStates;
 import org.pente.subscriptions.play.SubscriberRow;
+import org.pente.subscriptions.play.SubscriberRule;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
  * The store contract every later test relies on (and MySQLPlayStore's SQL implements):
@@ -204,5 +206,20 @@ public class PlayFakesTest extends TestCase {
         }
         Collections.sort(hashes);
         return String.join(" ", hashes);
+    }
+
+    public void testLongestCountingRow() {
+        SubscriberRow a = new SubscriberRow(1L, "a", PlayProducts.YEARLY_LEVEL, T0 - 100 * DAY);
+        SubscriberRow b = new SubscriberRow(1L, "b", SubscriptionTier.PATRON.level, T0 - 10 * DAY);
+        SubscriberRow c = new SubscriberRow(1L, "c", PlayProducts.MONTH_LEVEL, T0 - 40 * DAY);
+        SubscriberRow z = new SubscriberRow(1L, "z", 0, T0);
+        List<SubscriberRow> rows = new ArrayList<SubscriberRow>();
+        Collections.addAll(rows, a, b, c, z);
+
+        assertSame(b, SubscriberRule.longest(rows, T0));
+        rows.remove(b);
+        assertSame(a, SubscriberRule.longest(rows, T0));
+        rows.remove(a);
+        assertNull(SubscriberRule.longest(rows, T0));
     }
 }

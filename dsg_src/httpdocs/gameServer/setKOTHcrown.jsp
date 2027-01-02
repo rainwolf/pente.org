@@ -2,6 +2,8 @@
                  org.pente.gameServer.core.*,
                  org.pente.gameServer.server.*,
                  org.pente.message.*,
+                 org.pente.subscriptions.play.SubscriberRow,
+                 org.pente.subscriptions.play.SubscriberRule,
                  java.sql.*,
                  java.util.*,
                  org.apache.log4j.*" contentType="text/html; charset=UTF-8" %>
@@ -76,43 +78,28 @@
          "where pid = ?");
    stmt.setLong(1, pid);
    result = stmt.executeQuery();
-   int level = 0;
-   Calendar paymentDate;
-   boolean update = false;
-   boolean insert = true;
-   Calendar lastMonth = Calendar.getInstance();
-   lastMonth.add(java.util.Calendar.DATE, -31);
-   Calendar lastYear = Calendar.getInstance();
-   lastYear.add(java.util.Calendar.YEAR, -1);
+   List<SubscriberRow> rows = new ArrayList<SubscriberRow>();
    while (result.next()) {
-      paymentDate = Calendar.getInstance();
-      paymentDate.setTime(result.getDate("paymentdate"));
-      int registeredLvl = result.getInt(1);
-      if ((registeredLvl & org.pente.gameServer.core.MySQLDSGPlayerStorer.ONEMONTH) != 0) {
-         if (paymentDate.after(lastMonth)) {
-            update = true;
-         }
-      } else if ((registeredLvl & org.pente.gameServer.core.MySQLDSGPlayerStorer.ONEYEAR) != 0) {
-         if (paymentDate.after(lastYear)) {
-            update = true;
-         }
-      }
-      if (update) {
-         insert = false;
-         paymentDate.add(java.util.Calendar.DATE, 31);
-         java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-         String dateTime = sdf.format(paymentDate.getTime());
-         stmt = con.prepareStatement("INSERT INTO dsg_subscribers (pid, level, paymentdate, transactionid, amount) VALUES (?, ?, ?, NOW(), 0)");
-         stmt.setLong(1, pid);
-         stmt.setInt(2, registeredLvl);
-         stmt.setString(3, dateTime);
-         int worked = stmt.executeUpdate();
-         if (worked < 1) {
-            log4j.info(" KotH: inserting " + name + " failed");
-         } else {
-            log4j.info(" KotH: inserting " + name + " success");
-         }
-         update = false;
+      rows.add(new SubscriberRow(pid, null, result.getInt("level"), result.getDate("paymentdate").getTime()));
+   }
+   // one copy only: the transaction id is NOW(), a second insert in the same second hits the primary key
+   SubscriberRow longest = SubscriberRule.longest(rows, System.currentTimeMillis());
+   boolean insert = longest == null;
+   if (!insert) {
+      Calendar paymentDate = Calendar.getInstance();
+      paymentDate.setTimeInMillis(longest.paymentDateMs);
+      paymentDate.add(java.util.Calendar.DATE, 31);
+      java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+      String dateTime = sdf.format(paymentDate.getTime());
+      stmt = con.prepareStatement("INSERT INTO dsg_subscribers (pid, level, paymentdate, transactionid, amount) VALUES (?, ?, ?, NOW(), 0)");
+      stmt.setLong(1, pid);
+      stmt.setInt(2, longest.level);
+      stmt.setString(3, dateTime);
+      int worked = stmt.executeUpdate();
+      if (worked < 1) {
+         log4j.info(" KotH: inserting " + name + " failed");
+      } else {
+         log4j.info(" KotH: inserting " + name + " success");
       }
    }
    if (insert) {
