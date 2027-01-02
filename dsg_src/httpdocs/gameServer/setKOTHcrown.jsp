@@ -129,9 +129,9 @@
    message.setCreationDate(new java.util.Date());
    message.setFromPid(23000000016237L);
    message.setToPid(pid);
-   message.setSubject("KotH subscriber goodies!");
+   message.setSubject("KotH supporter goodies!");
    if (insert) {
-      message.setBody("Congratulations on winning the latst KotH!\n\n In addition to the crown, I also made you a subscriber for a month and gave you full access to Pente.org. \n\n Enjoy!");
+      message.setBody("Congratulations on winning the latst KotH!\n\n In addition to the crown, I also made you a supporter for a month and gave you full access to Pente.org. \n\n Enjoy!");
    } else {
       message.setBody("Congratulations on winning the latst KotH!\n\n In addition to the crown, I also extended your subscription by a month. \n\n Enjoy!");
    }

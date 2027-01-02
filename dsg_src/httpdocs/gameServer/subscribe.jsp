@@ -65,7 +65,7 @@ Pente.org has no ads. Subscriptions pay for hosting and the tools that keep it r
     -->
    <tr>
       <td align="left">
-         <u> 1 Month</u> of all subscriber features:
+         <u> 1 Month</u> of all supporter features:
       </td>
       <td align="center">
          1,99 EUR
@@ -105,7 +105,7 @@ Pente.org has no ads. Subscriptions pay for hosting and the tools that keep it r
  -->
    <tr>
       <td align="left">
-         <u> 1 Year</u> of all subscriber features:
+         <u> 1 Year</u> of all supporter features:
       </td>
       <td align="center">
          4,99 EUR
@@ -250,8 +250,8 @@ Pente.org has no ads. Subscriptions pay for hosting and the tools that keep it r
          <b><a href="javascript:document.paypal_form.submit()">paypal</a></b>, make sure to communicate your <font
          color="red">username</font> when you donate.<br>
          <b><font color="red">Note: </font></b> This donation will make your name show up in the list of donors below,
-         but it is <b>not</b> a subscription fee. To become a subscriber and get
-         the subscriber benefits, use the buttons above.
+         but it is <b>not</b> a subscription fee. To become a supporter and get
+         the supporter benefits, use the buttons above.
          <br>
          <br>
          <!-- <a href="javascript:document.paypal_form.submit()"><img src="<%= request.getContextPath() %>/gameServer/images/paypal.gif" border="0"></a> -->

@@ -933,7 +933,7 @@
 
          <br>
          <br>
-         This feature is currently available to <a href="../subscriptions">subscribers</a> or new players with at least 1 game and within their first 2 months only.
+         This feature is currently available to <a href="../subscriptions">supporters</a> or new players with at least 1 game and within their first 2 months only.
          <br>
          <br>
 

@@ -18,7 +18,7 @@
    Thank you for subscribing to Pente.org!
 </h3>
 <% if (dsgPlayerData.hasPlayerDonated()) { %>
-You now have all subscriber features.<br>
+You now have all supporter features.<br>
 Your subscription ends on <%=profileDateFormat.format(dsgPlayerData.getSubscriptionExpiration())%>.
 <% } %>
 <br>

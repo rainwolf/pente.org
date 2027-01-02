@@ -39,7 +39,7 @@
       /* general settings */
       {"My Info", "/gameServer/myprofile"},
       {"Preferences", "/gameServer/myprofile/prefs"},
-      {"Subscriber Settings", "/gameServer/myprofile/donor"},
+      {"Supporter Settings", "/gameServer/myprofile/donor"},
       {act.getText("global.general_settings"), "settings!tab.jspa"},
       /* Watches */
       {act.getText("global.watches"), "editwatches!default.jspa"}

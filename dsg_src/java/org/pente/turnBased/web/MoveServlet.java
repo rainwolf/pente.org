@@ -264,7 +264,7 @@ public class MoveServlet extends HttpServlet {
                 } else {
                     log4j.error("MoveServlet, undo request for non-subscriber ");
                     handleError(request, response,
-                            "Undo requests are available to subscribers only.");
+                            "Undo requests are available to supporters only.");
                     return;
                 }
                 if (game.getOpponent(game.getCurrentPlayer()) != playerData.getPlayerID()) {

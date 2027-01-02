@@ -109,7 +109,7 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   e.ctx.tbNotesInit(7); await tick();
   eq(e.els.tbNotesText.readOnly, true);
   eq(e.els.tbNotesBox.style.display, '');
-  eq(e.els.tbNotesSubText.textContent, 'Notes are a subscriber-only feature.');
+  eq(e.els.tbNotesSubText.textContent, 'Notes are a supporter-only feature.');
   eq(e.els.tbNotesLink.textContent, 'Subscribe');
 
   // non-subscriber: submit never saves nor blocks, blur never saves
@@ -295,7 +295,7 @@ const tick = async () => { await new Promise(r => setImmediate(r)); await new Pr
   e.els.tbNotesText.value = 'typed';
   e.ctx.tbNotesBeforeSubmit(() => moved++);
   await tick();
-  eq(e.els.tbNotesSubText.textContent, 'Notes are a subscriber-only feature.');
+  eq(e.els.tbNotesSubText.textContent, 'Notes are a supporter-only feature.');
   eq(e.els.tbNotesLink.textContent, 'Subscribe');
   eq(moved, 1);
 

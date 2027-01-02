@@ -82,7 +82,7 @@ function tbNotesApplyMode(mode) {
   } else if (mode === 'readonly') {
     tbNotesSetSub('Your subscription has ended. Renew to edit your notes.', 'Renew');
   } else {
-    tbNotesSetSub('Notes are a subscriber-only feature.', 'Subscribe');
+    tbNotesSetSub('Notes are a supporter-only feature.', 'Subscribe');
   }
 }
 

@@ -51,7 +51,7 @@
                <img src="/gameServer/images/kothcrown<%=i%>.png">
                <%}%></li>
             <li>players who don't play any King of the Hill games for 62 days are removed from the hill,
-               <a href="https://pente.org/gameServer/subscriptions">subscribers</a> have 100 days leeway,
+               <a href="https://pente.org/gameServer/subscriptions">supporters</a> have 100 days leeway,
             </li>
             <li>you can participate in as many hills as you like,</li>
             <li>live games must be played in the King of the Hill room and must be rated in order to count.</li>
@@ -64,11 +64,11 @@
             <li>you can send out as many challenges as you like, but when you have 5 or more ongoing sets on a hill,
                including waiting invitations, you cannot be challenged on that hill anymore,
             </li>
-            <li>open hill invitations of other players are hidden from non-subscribers who have 2 or more ongoing sets on all
+            <li>open hill invitations of other players are hidden from non-supporters who have 2 or more ongoing sets on all
                hills together, including waiting invitations,
             </li>
             <li>players who don't play any King of the Hill games for 31 days are removed from the hill, for
-               subscribers, this limit is set at 100 days,
+               supporters, this limit is set at 100 days,
             </li>
             <li>if your opponent leaves the hill before the set is over, the result still counts towards your hill
                position,

@@ -175,7 +175,7 @@
 
 <br>
 <br>
-This feature is currently available to subscribers only.
+This feature is currently available to supporters only.
 <br>
 <br>
 

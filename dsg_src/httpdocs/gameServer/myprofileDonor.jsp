@@ -21,7 +21,7 @@
 <link rel="stylesheet" type="text/css" href="<%= request.getContextPath() %>/gameServer/forums/style.jsp"/>
 
 
-<% String selectedTab = "Subscriber Settings"; %>
+<% String selectedTab = "Supporter Settings"; %>
 <%@ include file="tabs.jsp" %>
 
 
@@ -36,7 +36,7 @@
 
       <tr>
          <td>
-            <a name="myInfo"><h3>Subscriber Settings</h3></a>
+            <a name="myInfo"><h3>Supporter Settings</h3></a>
          </td>
       </tr>
 
@@ -104,7 +104,7 @@
                      profileDateFormat.setTimeZone(tz);
                   }
                %>
-               You have all subscriber features.<br>
+               You have all supporter features.<br>
                Your subscription ends
                on <%=dsgPlayerData.hasPlayerDonated() ? "" + profileDateFormat.format(dsgPlayerData.getSubscriptionExpiration()) : ""%>
                .
