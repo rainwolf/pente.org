@@ -20,6 +20,7 @@ import org.pente.subscriptions.apple.AppleSubscriptionStatus;
 import org.pente.subscriptions.apple.AppleTransaction;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.SubscriberRow;
+import org.pente.subscriptions.play.SubscriptionTier;
 import org.pente.subscriptions.play.test.FakePlayerGateway;
 import org.pente.subscriptions.play.test.FakeSubscriberStore;
 
@@ -43,6 +44,8 @@ public abstract class AppleServiceTestCase extends TestCase {
     /** pids whose username is on the sandbox allow-list */
     protected Set<Long> sandboxAllowed;
     protected AppleEntitlementService service;
+    /** Google Play's answer to hasRenewingSubscription */
+    protected boolean otherRenews;
 
     public AppleServiceTestCase(String name) {
         super(name);
@@ -70,7 +73,8 @@ public abstract class AppleServiceTestCase extends TestCase {
                 return sandboxAllowed.contains(Long.valueOf(pid));
             }
         };
-        service = new AppleEntitlementService(api, verifier, store, subscribers, players, tokens, gate, clock);
+        service = new AppleEntitlementService(api, verifier, store, subscribers, players, tokens, gate, clock,
+                (pid, at) -> otherRenews);
     }
 
     /** a 1YRNOADSORLIMITS transaction of the test chain; tokenPid null means no appAccountToken */
@@ -86,6 +90,13 @@ public abstract class AppleServiceTestCase extends TestCase {
         return t;
     }
 
+    /** a tier2_yearly transaction of the test chain; tokenPid null means no appAccountToken */
+    protected AppleTransaction patron(String transactionId, Long tokenPid, long expiresMs) {
+        AppleTransaction t = yearly(transactionId, tokenPid, expiresMs);
+        t.productId = SubscriptionTier.PATRON.appleProductId;
+        return t;
+    }
+
     /** a consumable transaction; tokenPid null means no appAccountToken */
     protected AppleTransaction consumable(String transactionId, String productId, Long tokenPid) {
         AppleTransaction t = new AppleTransaction();
@@ -98,7 +109,10 @@ public abstract class AppleServiceTestCase extends TestCase {
         return t;
     }
 
-    /** Apple's Get All Subscription Statuses answer for OTID: exactly this item (graceMs null: no grace period) */
+    /**
+     * Apple's Get All Subscription Statuses answer for OTID: exactly this item, renewing as the same product
+     * (graceMs null: no grace period)
+     */
     protected AppleSubscriptionStatus status(int status, AppleTransaction latest, Long graceMs) {
         AppleSubscriptionStatus s = new AppleSubscriptionStatus();
         s.originalTransactionId = latest.originalTransactionId;
@@ -108,6 +122,8 @@ public abstract class AppleServiceTestCase extends TestCase {
         r.originalTransactionId = latest.originalTransactionId;
         r.gracePeriodExpiresDateMs = graceMs;
         r.appAccountToken = latest.appAccountToken;
+        r.willRenew = Boolean.TRUE;
+        r.autoRenewProductId = latest.productId;
         s.renewal = r;
         List<AppleSubscriptionStatus> answer = new ArrayList<AppleSubscriptionStatus>();
         answer.add(s);

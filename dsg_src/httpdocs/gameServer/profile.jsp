@@ -167,7 +167,7 @@
             <tr>
                <td>
                   <font face="Verdana, Arial, Helvetica, sans-serif" size="2">
-                     <b><a href="subscriptions">Subscriber</a>:</b>
+                     <b><a href="subscriptions">Supporter</a>:</b>
                   </font>
                </td>
                <td>
@@ -410,7 +410,7 @@
      font-weight:bold;
      width:90%;">
                      <% if (dsgPlayerData.hasPlayerDonated()) { %>
-                     <%=dsgPlayerData.getName()%> is a subscriber.<br>
+                     <%=dsgPlayerData.getName()%> is a supporter.<br>
                      This subscription ends
                      on <%=dsgPlayerData.hasPlayerDonated() ? "" + profileDateFormat.format(dsgPlayerData.getSubscriptionExpiration()) : ""%>
                      .

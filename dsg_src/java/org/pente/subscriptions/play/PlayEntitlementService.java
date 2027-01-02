@@ -1,5 +1,6 @@
 package org.pente.subscriptions.play;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongSupplier;
 
@@ -33,15 +34,18 @@ public class PlayEntitlementService {
     private final PlayerGateway players;
     private final AccountIds accountIds;
     private final LongSupplier clock;
+    private final RenewingStore otherStore;
 
     public PlayEntitlementService(PlayApi api, AndroidPurchaseStore purchases, SubscriberStore subscribers,
-                                  PlayerGateway players, AccountIds accountIds, LongSupplier clock) {
+                                  PlayerGateway players, AccountIds accountIds, LongSupplier clock,
+                                  RenewingStore otherStore) {
         this.api = api;
         this.purchases = purchases;
         this.subscribers = subscribers;
         this.players = players;
         this.accountIds = accountIds;
         this.clock = clock;
+        this.otherStore = otherStore;
     }
 
     /** the obfuscatedAccountId the Android client passes to BillingFlowParams */
@@ -129,30 +133,45 @@ public class PlayEntitlementService {
         String tokenHash = PlayTokens.sha256Hex(purchaseToken);
         String linkedHash = sub.linkedPurchaseToken == null ? null : PlayTokens.sha256Hex(sub.linkedPurchaseToken);
         AndroidPurchaseRow prior = purchases.find(tokenHash);
+        if (prior != null && PlayStates.SUPERSEDED.equals(prior.state)) {
+            // the time already paid for stays as it was, whatever Google still says about the old token
+            return PlayClassification.INACTIVE;
+        }
+        String orderId = orderIdOf(sub, prior, linkedHash, pid);
 
         AndroidPurchaseRow row = new AndroidPurchaseRow();
         row.tokenHash = tokenHash;
         row.purchaseToken = purchaseToken;
         row.pid = pid;
         row.productId = sub.productId;
-        row.latestSuccessfulOrderId = sub.latestSuccessfulOrderId;
+        row.latestSuccessfulOrderId = orderId;
         row.linkedPurchaseTokenHash = linkedHash;
         row.expiryTimeMs = sub.expiryTimeMs;
-        row.state = sub.subscriptionState;
+        row.state = sub.replaced ? PlayStates.SUPERSEDED : sub.subscriptionState;
         row.acknowledged = PlayStates.ACK_ACKNOWLEDGED.equals(sub.acknowledgementState);
+        row.renewalProductId = sub.renewsAs;
+        row.willRenew = sub.willRenew;
         purchases.upsertSubscription(row);
+        if (sub.replaced) {
+            return PlayClassification.INACTIVE;
+        }
 
-        String orderId = sub.latestSuccessfulOrderId;
         PlayClassification result = PlayClassification.INACTIVE;
         boolean recorded = false;
+        boolean inserted = false;
         boolean grantable = orderId != null && PlayStates.isGrantable(sub.subscriptionState)
                 && sub.expiryTimeMs != null && sub.expiryTimeMs.longValue() > now;
         if (grantable) {
             long paymentDate = sub.expiryTimeMs.longValue() - PlayProducts.PAYMENTDATE_OFFSET_MS;
-            if (subscribers.insert(new SubscriberRow(pid, orderId, PlayProducts.YEARLY_LEVEL, paymentDate))) {
+            if (subscribers.insert(new SubscriberRow(pid, orderId, PlayProducts.level(sub.productId), paymentDate))) {
                 recorded = true;
+                inserted = true;
                 result = isRenewal(prior, orderId, linkedHash, pid) ? PlayClassification.RENEWAL : PlayClassification.NEW;
-                players.granted(pid, sub.productId, result);
+                if (isMoveUp(sub.productId, prior, orderId, linkedHash, pid, now)) {
+                    players.movedUp(pid, sub.productId);
+                } else {
+                    players.granted(pid, sub.productId, result);
+                }
             } else {
                 SubscriberRow existing = subscribers.findByTransactionId(orderId);
                 if (existing == null || existing.pid != pid) {
@@ -183,21 +202,65 @@ public class PlayEntitlementService {
 
         if (recorded && PlayStates.ACK_PENDING.equals(sub.acknowledgementState)) {
             try {
-                api.acknowledgeSubscription(purchaseToken);
+                api.acknowledgeSubscription(sub.productId, purchaseToken);
                 purchases.setAcknowledged(tokenHash);
             } catch (PlayApiException e) {
                 log4j.warn("PlayEntitlementService: acknowledge failed, the 6-hour poller retries: " + e);
             }
         }
-        if (linkedHash != null) {
+        if (recorded && linkedHash != null) {
             purchases.setState(linkedHash, PlayStates.SUPERSEDED);
+        }
+        if (inserted) {
+            try {
+                alertDoubleSubscription(pid, now);
+            } catch (Exception e) {
+                // everything is recorded: a lost alert must not answer the buyer "retry later"
+                log4j.error("PlayEntitlementService: check for a second live subscription of pid " + pid + " failed", e);
+            }
         }
         return result;
     }
 
+    /** a cancelled subscription bills nobody, so it does not count */
+    private void alertDoubleSubscription(long pid, long now) throws PlayStoreException {
+        List<String> productIds = new ArrayList<String>();
+        for (AndroidPurchaseRow row : purchases.liveSubscriptions(pid, now)) {
+            if (!PlayStates.CANCELED.equals(row.state)) {
+                productIds.add(row.productId);
+            }
+        }
+        if (productIds.size() > 1) {
+            players.adminAlert("Google Play: pid " + pid + " has " + productIds.size() + " live subscriptions ("
+                    + String.join(", ", productIds) + "): cancel and refund one in Play Console");
+        }
+    }
+
+    /**
+     * Google does not document which order id a planned move down carries. When it names none, the order of the
+     * linked purchase of the same product paid for it; left unrecorded, Google would refund it after 3 days.
+     * Once such a token ends, the order stored on its own row is the one to shorten.
+     */
+    private String orderIdOf(PlaySubscription sub, AndroidPurchaseRow prior, String linkedHash, long pid)
+            throws PlayStoreException {
+        if (sub.latestSuccessfulOrderId != null) {
+            return sub.latestSuccessfulOrderId;
+        }
+        boolean ending = PlayStates.isClamped(sub.subscriptionState) || PlayStates.CANCELED.equals(sub.subscriptionState);
+        if (ending && prior != null && prior.latestSuccessfulOrderId != null) {
+            return prior.latestSuccessfulOrderId;
+        }
+        if (linkedHash == null || !PlayStates.isGrantable(sub.subscriptionState)) {
+            return null;
+        }
+        AndroidPurchaseRow linked = purchases.find(linkedHash);
+        return linked != null && linked.pid == pid && sub.productId.equals(linked.productId)
+                ? linked.latestSuccessfulOrderId : null;
+    }
+
     private boolean isRenewal(AndroidPurchaseRow prior, String orderId, String linkedHash, long pid)
             throws PlayStoreException {
-        if (prior != null && prior.latestSuccessfulOrderId != null && !prior.latestSuccessfulOrderId.equals(orderId)) {
+        if (hadAnotherOrder(prior, orderId)) {
             return true;
         }
         if (linkedHash != null) {
@@ -205,6 +268,22 @@ public class PlayEntitlementService {
             return linked != null && linked.pid == pid;
         }
         return false;
+    }
+
+    private static boolean hadAnotherOrder(AndroidPurchaseRow prior, String orderId) {
+        return prior != null && prior.latestSuccessfulOrderId != null && !prior.latestSuccessfulOrderId.equals(orderId);
+    }
+
+    /** the first order of a token that replaced this player's running subscription to a lower tier */
+    private boolean isMoveUp(String productId, AndroidPurchaseRow prior, String orderId, String linkedHash, long pid,
+                             long now) throws PlayStoreException {
+        if (linkedHash == null || hadAnotherOrder(prior, orderId)) {
+            return false;
+        }
+        AndroidPurchaseRow linked = purchases.find(linkedHash);
+        return linked != null && linked.pid == pid && PlayProducts.rank(linked.productId) < PlayProducts.rank(productId)
+                && (PlayStates.SUPERSEDED.equals(linked.state)
+                        || (linked.expiryTimeMs != null && linked.expiryTimeMs.longValue() > now));
     }
 
     // ---------------------------------------------------------------- one-time products (§4.5)
@@ -424,7 +503,7 @@ public class PlayEntitlementService {
             for (AndroidPurchaseRow row : rows) {
                 // a yearly row is per token, not per order: it keeps Google's state so the poller still
                 // follows later renewals; the order's level 0 above already removes access
-                if (PlayProducts.YEARLY.equals(row.productId)) {
+                if (PlayProducts.isSubscription(row.productId)) {
                     continue;
                 }
                 // a REFUNDED vacation purchase (refunded during a tourney, nothing granted) stays REFUNDED when
@@ -456,12 +535,40 @@ public class PlayEntitlementService {
 
     /** GET /gameServer/googlePlayPurchase */
     public StoreInfo storeInfo(long pid) throws PlayStoreException {
+        long now = clock.getAsLong();
         StoreInfo info = new StoreInfo();
         info.accountId = accountIds.create(pid);
         info.vacationAllowed = players.vacationAllowed(pid);
         Long expiration = players.subscriptionExpirationMs(pid);
-        info.subscribedUntilMs = expiration != null && expiration.longValue() > clock.getAsLong() ? expiration : null;
-        info.autoRenewing = purchases.hasAutoRenewingSubscription(pid);
+        info.subscribedUntilMs = expiration != null && expiration.longValue() > now ? expiration : null;
+        List<AndroidPurchaseRow> live = purchases.liveSubscriptions(pid, now);
+        for (AndroidPurchaseRow row : live) {
+            if (!PlayStates.CANCELED.equals(row.state) || PlayProducts.rank(row.productId) > 1) {
+                info.autoRenewing = true;
+            }
+        }
+        info.tiers = SubscriptionTier.playProductIds();
+        info.subscription = live.isEmpty() ? null : subscriptionInfo(live.get(0), now);
+        info.otherStore = otherStore.hasRenewingSubscription(pid, now) ? "app_store" : null;
+        return info;
+    }
+
+    private static SubscriptionInfo subscriptionInfo(AndroidPurchaseRow row, long now) {
+        SubscriptionInfo info = new SubscriptionInfo();
+        info.productId = row.productId;
+        info.rank = PlayProducts.rank(row.productId);
+        info.expiresMs = row.expiryTimeMs;
+        info.willRenew = row.willRenew;
+        info.renewsAs = row.renewalProductId;
+        info.tokenHash = row.tokenHash;
+        boolean graceOver = PlayStates.IN_GRACE_PERIOD.equals(row.state) && row.expiryTimeMs.longValue() <= now;
+        if (PlayStates.PAUSED.equals(row.state)) {
+            info.state = SubscriptionInfo.PAUSED;
+        } else if (PlayStates.ON_HOLD.equals(row.state) || graceOver) {
+            info.state = SubscriptionInfo.PAYMENT_PROBLEM;
+        } else {
+            info.state = SubscriptionInfo.ACTIVE;
+        }
         return info;
     }
 

@@ -33,6 +33,7 @@ import org.pente.database.*;
 import org.pente.database.DBUtil;
 import org.pente.game.*;
 import org.pente.gameServer.client.web.StatsData;
+import org.pente.subscriptions.play.SubscriberRow;
 
 public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
 
@@ -356,7 +357,7 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
      * monthly row ({@code ONEMONTH}, which wins when both bits are set) is open
      * when paid after {@code lastMonth}; a yearly row ({@code ONEYEAR}) when paid
      * after {@code lastYear}. A row with neither bit, or a null date, grants 0.
-     * Shared by {@link #getSubscriberData} and the webdb header badges.
+     * Shared by {@link #applySubscriberRows} and the webdb header badges.
      */
     public static int activeSubscriberBits(int registeredLvl, java.util.Date paymentDate,
                                            Calendar lastMonth, Calendar lastYear) {
@@ -371,6 +372,61 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
         return 0;
     }
 
+    /**
+     * Sets everything a player's {@code dsg_subscribers} rows grant at {@code nowMs}, and when that changes.
+     * {@code paymentDateMs} is paymentdate as {@link ResultSet#getDate} reads it: with its time of day, which
+     * {@link org.pente.subscriptions.play.SubscriberRule} drops.
+     */
+    public static void applySubscriberRows(DSGPlayerData data, List<SubscriberRow> rows, long nowMs) {
+        Calendar lastMonth = Calendar.getInstance();
+        lastMonth.setTimeInMillis(nowMs);
+        lastMonth.add(Calendar.DATE, -31);
+        Calendar lastYear = Calendar.getInstance();
+        lastYear.setTimeInMillis(nowMs);
+        lastYear.add(Calendar.YEAR, -1);
+
+        int level = 0;
+        Date firstEnd = null;
+        Date lastEnd = null;
+        for (SubscriberRow row : rows) {
+            int bits = activeSubscriberBits(row.level, new Date(row.paymentDateMs), lastMonth, lastYear);
+            if (bits != 0) {
+                level = level | bits;
+                Calendar expiry = Calendar.getInstance();
+                expiry.setTimeInMillis(row.paymentDateMs);
+                if ((row.level & ONEMONTH) != 0) {
+                    expiry.add(Calendar.DATE, 31);
+                } else {
+                    expiry.add(Calendar.YEAR, 1);
+                }
+                Date end = expiry.getTime();
+                if (firstEnd == null || end.before(firstEnd)) {
+                    firstEnd = end;
+                }
+                if (lastEnd == null || end.after(lastEnd)) {
+                    lastEnd = end;
+                }
+            }
+        }
+
+        data.setSubscriberLevel(level);
+        data.setNextLevelChange(firstEnd);
+        data.setSubscriptionExpiration(lastEnd);
+        data.setShowAds((level & NOADS) == 0);
+        data.setUnlimitedTBGames((level & UNLIMITEDTBGAMES) != 0);
+        data.setUnlimitedMobileTBGames((level & (UNLIMITEDMOBILETBGAMES | UNLIMITEDTBGAMES)) != 0);
+        data.setDatabaseAccess((level & DBACCESS) != 0);
+    }
+
+    /**
+     * Whether a paid row counted in {@code data} has ended, so the player must be loaded again.
+     * An object cached before nextLevelChange existed only has the end of its last row.
+     */
+    public static boolean levelIsStale(DSGPlayerData data, Date now) {
+        Date change = data.getNextLevelChange() != null ? data.getNextLevelChange() : data.getSubscriptionExpiration();
+        return change != null && !change.after(now);
+    }
+
     private void getSubscriberData(DSGPlayerData dsgPlayerData) throws DSGPlayerStoreException {
 
         Connection con = null;
@@ -381,74 +437,19 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
             try {
                 con = dbHandler.getConnection();
 
-                Calendar lastMonth = Calendar.getInstance();
-                lastMonth.add(java.util.Calendar.DATE, -31);
-                Calendar lastYear = Calendar.getInstance();
-                lastYear.add(java.util.Calendar.YEAR, -1);
-
+                long nowMs = System.currentTimeMillis();
                 stmt = con.prepareStatement(
                         "select level, paymentdate " +
                                 "from dsg_subscribers " +
                                 "where pid = ?");
                 stmt.setLong(1, dsgPlayerData.getPlayerID());
                 result = stmt.executeQuery();
-                int level = 0;
-                Calendar expirationDate = null;
-                Calendar paymentDate;
+                List<SubscriberRow> rows = new ArrayList<SubscriberRow>();
                 while (result.next()) {
-                    paymentDate = Calendar.getInstance();
-                    paymentDate.setTime(result.getDate("paymentdate"));
-                    int registeredLvl = result.getInt(1);
-                    int bits = activeSubscriberBits(registeredLvl, paymentDate.getTime(), lastMonth, lastYear);
-                    if (bits != 0) {
-                        level = level | bits;
-                        if ((registeredLvl & ONEMONTH) != 0) {
-                            paymentDate.add(java.util.Calendar.DATE, 31);
-                        } else {
-                            paymentDate.add(java.util.Calendar.YEAR, 1);
-                        }
-                        if (expirationDate == null) {
-                            expirationDate = paymentDate;
-                        } else {
-                            if (paymentDate.after(expirationDate)) {
-                                expirationDate = paymentDate;
-                            }
-                        }
-                    }
+                    rows.add(new SubscriberRow(dsgPlayerData.getPlayerID(), null, result.getInt(1),
+                            result.getDate("paymentdate").getTime()));
                 }
-
-                dsgPlayerData.setSubscriberLevel(level);
-                if (expirationDate != null) {
-                    dsgPlayerData.setSubscriptionExpiration(expirationDate.getTime());
-                }
-
-                if ((level & NOADS) == 0) {
-                    dsgPlayerData.setShowAds(true);
-                } else {
-                    dsgPlayerData.setShowAds(false);
-                }
-
-                if ((level & UNLIMITEDTBGAMES) == 0) {
-                    dsgPlayerData.setUnlimitedTBGames(false);
-                } else {
-                    dsgPlayerData.setUnlimitedTBGames(true);
-                }
-
-                if ((level & UNLIMITEDMOBILETBGAMES) == 0) {
-                    dsgPlayerData.setUnlimitedMobileTBGames(false);
-                } else {
-                    dsgPlayerData.setUnlimitedMobileTBGames(true);
-                }
-
-                if (dsgPlayerData.unlimitedTBGames()) {
-                    dsgPlayerData.setUnlimitedMobileTBGames(true);
-                }
-
-                if ((level & DBACCESS) == 0) {
-                    dsgPlayerData.setDatabaseAccess(false);
-                } else {
-                    dsgPlayerData.setDatabaseAccess(true);
-                }
+                applySubscriberRows(dsgPlayerData, rows, nowMs);
 
             } finally {
                 if (result != null) {

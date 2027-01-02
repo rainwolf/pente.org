@@ -1,5 +1,6 @@
 package org.pente.subscriptions.apple;
 
+import com.apple.itunes.storekit.model.AutoRenewStatus;
 import com.apple.itunes.storekit.model.Data;
 import com.apple.itunes.storekit.model.Environment;
 import com.apple.itunes.storekit.model.InAppOwnershipType;
@@ -69,6 +70,7 @@ public class AppStoreVerifier implements AppleVerifier {
         t.revocationDateMs = p.getRevocationDate();
         t.appAccountToken = p.getAppAccountToken();
         t.familyShared = p.getInAppOwnershipType() == InAppOwnershipType.FAMILY_SHARED;
+        t.upgraded = Boolean.TRUE.equals(p.getIsUpgraded());
         return t;
     }
 
@@ -77,6 +79,9 @@ public class AppStoreVerifier implements AppleVerifier {
         r.originalTransactionId = p.getOriginalTransactionId();
         r.gracePeriodExpiresDateMs = p.getGracePeriodExpiresDate();
         r.appAccountToken = p.getAppAccountToken();
+        r.autoRenewProductId = p.getAutoRenewProductId();
+        AutoRenewStatus status = p.getAutoRenewStatus();
+        r.willRenew = status == null ? null : Boolean.valueOf(status == AutoRenewStatus.ON);
         return r;
     }
 

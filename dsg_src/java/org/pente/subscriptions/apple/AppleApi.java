@@ -18,10 +18,10 @@ public interface AppleApi {
     AppleTransaction transactionInfo(AppleEnvironment env, String transactionId) throws AppleApiException;
 
     /**
-     * Get Transaction History V2 filtered to one product, all pages, verified, de-duplicated by transactionId.
+     * Get Transaction History V2 filtered to these products, all pages, verified, de-duplicated by transactionId.
      * Apple returns the customer's transactions, not one chain: callers filter on originalTransactionId.
      */
-    List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId, String productId)
+    List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId, List<String> productIds)
             throws AppleApiException;
 
     /** one page of Get Notification History; paginationToken null for the first page */

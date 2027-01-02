@@ -27,6 +27,7 @@ public class FakePlayApi implements PlayApi {
     public final List<VoidedPage> voidedPages = new ArrayList<VoidedPage>();
 
     public final List<String> acknowledged = new ArrayList<String>();
+    public final List<String> acknowledgedProducts = new ArrayList<String>();
     public final List<String> consumed = new ArrayList<String>();
     public final List<String> refunded = new ArrayList<String>();
     public final List<Long> voidedStartTimes = new ArrayList<Long>();
@@ -46,12 +47,13 @@ public class FakePlayApi implements PlayApi {
         return subscriptions.get(purchaseToken);
     }
 
-    public synchronized void acknowledgeSubscription(String purchaseToken) throws PlayApiException {
+    public synchronized void acknowledgeSubscription(String productId, String purchaseToken) throws PlayApiException {
         if (failAcknowledges > 0) {
             failAcknowledges--;
             throw new PlayApiException("fake: acknowledge failed");
         }
         acknowledged.add(purchaseToken);
+        acknowledgedProducts.add(productId);
         PlaySubscription s = subscriptions.get(purchaseToken);
         if (s != null) {
             s.acknowledgementState = "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED";

@@ -58,10 +58,10 @@ public class GooglePlayApi implements PlayApi {
         }
     }
 
-    public void acknowledgeSubscription(String purchaseToken) throws PlayApiException {
+    public void acknowledgeSubscription(String productId, String purchaseToken) throws PlayApiException {
         try {
             publisher.purchases().subscriptions()
-                    .acknowledge(packageName, PlayProducts.YEARLY, purchaseToken, new SubscriptionPurchasesAcknowledgeRequest())
+                    .acknowledge(packageName, productId, purchaseToken, new SubscriptionPurchasesAcknowledgeRequest())
                     .execute();
         } catch (IOException e) {
             throw new PlayApiException("subscriptions.acknowledge failed", e);

@@ -2,6 +2,7 @@ package org.pente.gameServer.client.web;
 
 import org.apache.log4j.Category;
 import org.pente.gameServer.core.*;
+import org.pente.gameServer.server.AppClient;
 import org.pente.gameServer.server.Resources;
 
 import jakarta.servlet.ServletConfig;
@@ -83,7 +84,9 @@ public class FollowerServlet extends HttpServlet {
                 try {
                     List<Long> following = followerStorer.getFollowing(playerData.getPlayerID());
                     if (following.size() > followingLimit) {
-                        handleError(request, response, "You've reached the limit(" + followingLimit + ") for non-subscribers. Subscribers can follow an unlimited number of players.");
+                        handleError(request, response, AppClient.isBrowser(request.getParameter("mobile"), request.getHeader("User-Agent"))
+                                ? "You've reached the limit(" + followingLimit + ") for non-supporters. Supporters can follow an unlimited number of players."
+                                : "You've reached the limit(" + followingLimit + ") for non-subscribers. Subscribers can follow an unlimited number of players.");
                         return;
                     }
                 } catch (DSGFollowerStoreException e) {

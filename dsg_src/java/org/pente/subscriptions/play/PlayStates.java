@@ -14,6 +14,7 @@ public final class PlayStates {
     public static final String ON_HOLD = "SUBSCRIPTION_STATE_ON_HOLD";
     public static final String EXPIRED = "SUBSCRIPTION_STATE_EXPIRED";
     public static final String PENDING = "SUBSCRIPTION_STATE_PENDING";
+    public static final String PAUSED = "SUBSCRIPTION_STATE_PAUSED";
 
     // Google acknowledgementState names (subscriptionsv2)
     public static final String ACK_PENDING = "ACKNOWLEDGEMENT_STATE_PENDING";

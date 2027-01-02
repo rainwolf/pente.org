@@ -319,6 +319,8 @@ CREATE TABLE `dsg_subscribers_android` (
   `acknowledged` tinyint(1) NOT NULL DEFAULT 0,
   `created` datetime NOT NULL,
   `updated` datetime NOT NULL,
+  `renewal_product_id` varchar(64) DEFAULT NULL,
+  `will_renew` tinyint(1) DEFAULT NULL,
   PRIMARY KEY (`purchase_token_hash`),
   KEY `pid` (`pid`),
   KEY `expiry_time` (`expiry_time`),
@@ -339,6 +341,8 @@ CREATE TABLE `dsg_subscribers_apple` (
   `token_stamped` tinyint(1) NOT NULL DEFAULT 0,
   `created` datetime NOT NULL,
   `updated` datetime NOT NULL,
+  `renewal_product_id` varchar(64) DEFAULT NULL,
+  `will_renew` tinyint(1) DEFAULT NULL,
   PRIMARY KEY (`original_transaction_id`),
   KEY `pid` (`pid`),
   KEY `state_expiry` (`state`,`expiry_time`)

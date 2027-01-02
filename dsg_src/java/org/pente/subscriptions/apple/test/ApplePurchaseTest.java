@@ -206,7 +206,7 @@ public class ApplePurchaseTest extends AppleServiceTestCase {
             }
         };
         AppleEntitlementService unconfigured = new AppleEntitlementService(new UnconfiguredAppleApi("no key"), verifier,
-                store, subscribers, players, tokens, none, clock);
+                store, subscribers, players, tokens, none, clock, (pid, at) -> false);
         try {
             unconfigured.purchase("jws", PID);
             fail("expected AppleApiException");

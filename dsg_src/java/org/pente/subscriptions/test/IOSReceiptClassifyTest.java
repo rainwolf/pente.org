@@ -6,6 +6,7 @@ import java.util.Set;
 
 import junit.framework.TestCase;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.pente.subscriptions.IOSReceiptServlet;
 import org.pente.subscriptions.IOSReceiptServlet.ReceiptClass;
@@ -171,6 +172,24 @@ public class IOSReceiptClassifyTest extends TestCase {
         assertTrue(ids.contains("2001"));
 
         assertTrue(IOSReceiptServlet.chainTransactionIds(new JSONObject("{\"status\":0}")).isEmpty());
+    }
+
+    public void testUpgradedAndRefundedYearsAreSkipped() {
+        JSONArray all = new JSONArray("[{\"product_id\":\"1YRNOADSORLIMITS\",\"transaction_id\":\"1\",\"expires_date_ms\":\"1000\"},"
+            + "{\"product_id\":\"1YRNOADSORLIMITS\",\"transaction_id\":\"2\",\"expires_date_ms\":\"4000\",\"is_upgraded\":\"true\"},"
+            + "{\"product_id\":\"1YRNOADSORLIMITS\",\"transaction_id\":\"3\",\"expires_date_ms\":\"3000\",\"cancellation_date\":\"2027-01-01 00:00:00 Etc/GMT\"},"
+            + "{\"product_id\":\"tier2_yearly\",\"transaction_id\":\"4\",\"expires_date_ms\":\"9000\"}]");
+        assertEquals("1", IOSReceiptServlet.latestUsableYearly(all).getString("transaction_id"));
+        all.remove(0);
+        assertNull(IOSReceiptServlet.latestUsableYearly(all));
+        assertNull(IOSReceiptServlet.latestUsableYearly(null));
+    }
+
+    public void testLatestUsableYearWinsInAnyOrder() {
+        JSONArray all = new JSONArray("[{\"product_id\":\"1YRNOADSORLIMITS\",\"transaction_id\":\"1\",\"expires_date_ms\":\"2000\"},"
+            + "{\"product_id\":\"1YRNOADSORLIMITS\",\"transaction_id\":\"2\",\"expires_date_ms\":\"3000\",\"is_upgraded\":\"false\"},"
+            + "{\"product_id\":\"1YRNOADSORLIMITS\",\"transaction_id\":\"3\",\"expires_date_ms\":\"1000\"}]");
+        assertEquals("2", IOSReceiptServlet.latestUsableYearly(all).getString("transaction_id"));
     }
 
     public void testReplyContract() {

@@ -47,7 +47,7 @@
          <div align="left"
               style="position:relative;font-weight:bold;border:2px <%= textColor2 %> solid; background:#ffd0a7">
             - You can broadcast once per hour at most. <br>
-            - Broadcasting is a subscriber-only feature. Non-subscribers can still receive broadcasts
+            - Broadcasting is a supporter-only feature. Non-supporters can still receive broadcasts
          </div>
          <br>
       </td>

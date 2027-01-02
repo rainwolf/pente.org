@@ -20,7 +20,7 @@ public class UnconfiguredPlayApi implements PlayApi {
         throw fail();
     }
 
-    public void acknowledgeSubscription(String purchaseToken) throws PlayApiException {
+    public void acknowledgeSubscription(String productId, String purchaseToken) throws PlayApiException {
         throw fail();
     }
 

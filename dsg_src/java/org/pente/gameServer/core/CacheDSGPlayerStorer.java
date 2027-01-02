@@ -21,7 +21,6 @@ package org.pente.gameServer.core;
 
 import jakarta.servlet.ServletContext;
 import org.apache.log4j.Category;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.pente.database.DBHandler;
@@ -80,7 +79,7 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 new CheckiOSSubscribersRunnable(), 10000, 6L * 3600 * 1000);
         checkSubscribersTimer = new Timer();
         checkSubscribersTimer.scheduleAtFixedRate(
-                new CheckSubscriptionsRunnable(), 1000000, 24L * 3600 * 1000);
+                new CheckSubscriptionsRunnable(), 1000000, 3600L * 1000);
     }
 
     public void destroy() {
@@ -237,6 +236,9 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 log4j.debug("caching: " + dsgPlayerData.getName() + "(" + dsgPlayerData.getPlayerID() + ")");
                 cachePlayer(dsgPlayerData);
             }
+        } else {
+            // Redis keeps its players over a restart, this map does not
+            this.nameToPIDCache.put(dsgPlayerData.getName(), dsgPlayerData.getPlayerID());
         }
         return dsgPlayerData;
     }
@@ -504,7 +506,9 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
             }
         }
 
+        /** @return true when transactionId, startDate and chainTransactionIds are those of a usable year in this receipt */
         private boolean checkReceipt(String receiptDataStr, String sharedSecret, boolean production) {
+            transactionId = null;
             // sandbox URL
             try {
                 String SANDBOX_URL = "https://sandbox.itunes.apple.com/verifyReceipt";
@@ -542,7 +546,7 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 switch (status) {
                     case 0:
                         getStartDate(json);
-                        return true;
+                        return transactionId != null;
                     case 21000:
                         log4j.info("CheckiOSSubscribersRunnable: " + status + ": App store could not read");
                         return false;
@@ -586,49 +590,15 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
         }
 
         private void getStartDate(JSONObject json) {
-            chainTransactionIds = IOSReceiptServlet.chainTransactionIds(json);
-            try {
-                long start_ms = 0;
-
-                JSONObject tmpJSON = json.getJSONObject("receipt");
-                JSONArray jsonArray = tmpJSON.getJSONArray("in_app");
-                for (int i = 0; i < jsonArray.length(); i++) {
-                    JSONObject jsn = jsonArray.getJSONObject(i);
-                    if ("1YRNOADSORLIMITS".equals(jsn.getString("product_id"))) {
-                        transactionId = jsn.getString("original_transaction_id");
-                        break;
-                    }
-                }
-                start_ms = tmpJSON.getLong("original_purchase_date_ms");
-                startDate = new Date();
-                startDate.setTime(start_ms);
-
-                if (json.has("latest_receipt_info")) {
-                    jsonArray = json.getJSONArray("latest_receipt_info");
-                } else if (json.has("latest_expired_receipt_info")) {
-                    jsonArray = json.getJSONArray("latest_expired_receipt_info");
-                } else {
-                    return;
-                }
-
-
-                for (int i = 0; i < jsonArray.length(); i++) {
-                    JSONObject jsn = jsonArray.getJSONObject(i);
-                    if ("1YRNOADSORLIMITS".equals(jsn.getString("product_id"))) {
-                        if (jsn.getLong("expires_date_ms") - (364L * 24 * 3600 * 1000) > start_ms) {
-                            transactionId = jsn.getString("transaction_id");
-                            start_ms = jsn.getLong("expires_date_ms") - (364L * 24 * 3600 * 1000);
-                        }
-                    }
-                }
-                startDate.setTime(start_ms);
-                if (transactionId != null) {
-                    chainTransactionIds.add(transactionId);
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
+            JSONObject latest = IOSReceiptServlet.latestUsableYearly(json.has("latest_receipt_info")
+                    ? json.optJSONArray("latest_receipt_info") : json.optJSONArray("latest_expired_receipt_info"));
+            if (latest == null) {
+                return;
             }
-
+            startDate = new Date(latest.getLong("expires_date_ms") - IOSReceiptServlet.PAYMENTDATE_OFFSET_MS);
+            transactionId = latest.getString("transaction_id");
+            chainTransactionIds = IOSReceiptServlet.chainTransactionIds(json);
+            chainTransactionIds.add(transactionId);
         }
     }
 
@@ -719,20 +689,25 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
 
         public void run() {
             try {
-                List<String> cachedSubscribers = new ArrayList<String>();
+                List<Long> pids;
+                synchronized (CacheDSGPlayerStorer.this) {
+                    pids = new ArrayList<Long>(nameToPIDCache.values());
+                }
                 Date now = new Date();
-                for (Long pid : nameToPIDCache.values()) {
-                    DSGPlayerData playerData = loadPlayer(pid);
-                    Date checkDate = playerData.getSubscriptionExpiration();
-                    if (checkDate != null && checkDate.before(now)) {
-                        cachedSubscribers.add(playerData.getName());
+                for (Long pid : pids) {
+                    try {
+                        // an evicted player is read fresh at the next load anyway
+                        DSGPlayerData playerData = loadPlayerFromCache(pid);
+                        if (playerData != null && MySQLDSGPlayerStorer.levelIsStale(playerData, now)) {
+                            refreshPlayer(playerData.getName());
+                        }
+                    } catch (Exception e) {
+                        log4j.error("CheckSubscriptionsRunnable: player " + pid, e);
                     }
                 }
-                for (String playerName : cachedSubscribers) {
-                    refreshPlayer(playerName);
-                }
-            } catch (DSGPlayerStoreException e) {
-                log4j.info("CheckSubscriptionsRunnable: Something went wrong: " + e);
+            } catch (Throwable t) {
+                // never let an exception kill the Timer thread
+                log4j.error("CheckSubscriptionsRunnable: Something went wrong", t);
             }
         }
     }

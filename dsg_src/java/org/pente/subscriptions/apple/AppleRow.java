@@ -18,6 +18,10 @@ public class AppleRow {
     public boolean tokenStamped;
     public long createdMs;
     public long updatedMs;
+    /** what it renews as, only when that differs from productId */
+    public String renewalProductId;
+    /** null when unknown */
+    public Boolean willRenew;
 
     public AppleRow copy() {
         AppleRow r = new AppleRow();
@@ -31,6 +35,8 @@ public class AppleRow {
         r.tokenStamped = tokenStamped;
         r.createdMs = createdMs;
         r.updatedMs = updatedMs;
+        r.renewalProductId = renewalProductId;
+        r.willRenew = willRenew;
         return r;
     }
 
@@ -43,6 +49,7 @@ public class AppleRow {
         return o != null && Objects.equals(originalTransactionId, o.originalTransactionId) && pid == o.pid
                 && Objects.equals(productId, o.productId) && Objects.equals(latestTransactionId, o.latestTransactionId)
                 && Objects.equals(expiryTimeMs, o.expiryTimeMs) && Objects.equals(state, o.state)
-                && environment == o.environment && tokenStamped == o.tokenStamped;
+                && environment == o.environment && tokenStamped == o.tokenStamped
+                && Objects.equals(renewalProductId, o.renewalProductId) && Objects.equals(willRenew, o.willRenew);
     }
 }

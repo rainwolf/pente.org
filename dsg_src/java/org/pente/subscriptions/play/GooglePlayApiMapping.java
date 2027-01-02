@@ -44,20 +44,65 @@ public final class GooglePlayApiMapping {
         if (v2.getOutOfAppPurchaseContext() != null) {
             s.expiredPurchaseToken = v2.getOutOfAppPurchaseContext().getExpiredPurchaseToken();
         }
+        s.replaced = v2.getCanceledStateContext() != null
+                && v2.getCanceledStateContext().getReplacementCancellation() != null;
         List<SubscriptionPurchaseLineItem> items = v2.getLineItems();
         if (items != null && !items.isEmpty()) {
-            SubscriptionPurchaseLineItem item = items.get(0);
-            for (SubscriptionPurchaseLineItem candidate : items) {
-                if (PlayProducts.YEARLY.equals(candidate.getProductId())) {
-                    item = candidate;
-                    break;
-                }
-            }
+            SubscriptionPurchaseLineItem item = ownedItem(items);
             s.productId = item.getProductId();
             s.latestSuccessfulOrderId = item.getLatestSuccessfulOrderId();
             s.expiryTimeMs = parseTime(item.getExpiryTime());
+            String planned = item.getDeferredItemReplacement() == null
+                    ? null : item.getDeferredItemReplacement().getProductId();
+            s.willRenew = willRenew(s.subscriptionState, planned, item);
+            if (Boolean.TRUE.equals(s.willRenew) && planned != null && !planned.equals(s.productId)) {
+                s.renewsAs = planned;
+            }
         }
         return s;
+    }
+
+    /**
+     * A planned change lists two items: the one paid for and the one it becomes, in any order, and the latter
+     * has no order or expiry yet. Without a paid item: the latest expiry, else the first item.
+     */
+    private static SubscriptionPurchaseLineItem ownedItem(List<SubscriptionPurchaseLineItem> items) {
+        SubscriptionPurchaseLineItem owned = latestExpiry(items, true);
+        if (owned == null) {
+            owned = latestExpiry(items, false);
+        }
+        return owned == null ? items.get(0) : owned;
+    }
+
+    /** null when no item (with an order, if orderRequired) has a readable expiry */
+    private static SubscriptionPurchaseLineItem latestExpiry(List<SubscriptionPurchaseLineItem> items, boolean orderRequired) {
+        SubscriptionPurchaseLineItem latest = null;
+        long latestMs = 0;
+        for (SubscriptionPurchaseLineItem item : items) {
+            Long expiryMs = parseTime(item.getExpiryTime());
+            if (expiryMs == null || (orderRequired && item.getLatestSuccessfulOrderId() == null)) {
+                continue;
+            }
+            if (latest == null || expiryMs.longValue() > latestMs) {
+                latest = item;
+                latestMs = expiryMs.longValue();
+            }
+        }
+        return latest;
+    }
+
+    private static Boolean willRenew(String state, String planned, SubscriptionPurchaseLineItem item) {
+        if (PlayStates.CANCELED.equals(state) || PlayStates.EXPIRED.equals(state)) {
+            return Boolean.FALSE;
+        }
+        if (planned != null) {
+            return Boolean.TRUE;
+        }
+        if (item.getAutoRenewingPlan() != null) {
+            // autoRenewEnabled is left out when it is false
+            return Boolean.valueOf(Boolean.TRUE.equals(item.getAutoRenewingPlan().getAutoRenewEnabled()));
+        }
+        return null;
     }
 
     public static PlayProduct toProduct(ProductPurchase p) {

@@ -1,11 +1,13 @@
 package org.pente.subscriptions.play;
 
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 import jakarta.servlet.ServletContext;
 
 import org.apache.log4j.Category;
 import org.pente.gameServer.server.Resources;
+import org.pente.subscriptions.apple.MySQLAppleStore;
 import org.pente.turnBased.CacheTBStorer;
 
 /** Builds the PlayEntitlementService at startup (DSGContextListener) from web.xml context-params. */
@@ -58,6 +60,8 @@ public final class PlayBillingSetup {
         DsgPlayGateway gateway = new DsgPlayGateway(resources.getDsgPlayerStorer(),
                 (CacheTBStorer) resources.getTbGameStorer(), resources.getTourneyStorer(),
                 resources.getDsgMessageStorer(), resources.getNotificationServer());
-        return new PlayEntitlementService(api, store, store, gateway, accountIds, System::currentTimeMillis);
+        LongSupplier clock = System::currentTimeMillis;
+        return new PlayEntitlementService(api, store, store, gateway, accountIds, clock,
+                new MySQLAppleStore(resources.getDbHandler(), clock));
     }
 }

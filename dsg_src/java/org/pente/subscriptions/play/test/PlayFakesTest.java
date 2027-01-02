@@ -1,5 +1,7 @@
 package org.pente.subscriptions.play.test;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.LongSupplier;
 
@@ -9,6 +11,8 @@ import org.pente.subscriptions.play.AndroidPurchaseRow;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.PlayStates;
 import org.pente.subscriptions.play.SubscriberRow;
+import org.pente.subscriptions.play.SubscriberRule;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
  * The store contract every later test relies on (and MySQLPlayStore's SQL implements):
@@ -50,6 +54,7 @@ public class PlayFakesTest extends TestCase {
         r.expiryTimeMs = expiry;
         r.state = state;
         r.acknowledged = acked;
+        r.willRenew = Boolean.TRUE;
         return r;
     }
 
@@ -132,11 +137,89 @@ public class PlayFakesTest extends TestCase {
         assertEquals(1, purchases.staleGranting(T0 + 1).size());
     }
 
-    public void testAutoRenewingOnlyActiveOrGrace() {
+    public void testRenewingUnlessCanceled() throws Exception {
         purchases.upsertSubscription(sub("c", 1L, PlayStates.CANCELED, Long.valueOf(T0 + DAY), true));
-        assertTrue(!purchases.hasAutoRenewingSubscription(1L));
-        purchases.upsertSubscription(sub("g", 1L, PlayStates.IN_GRACE_PERIOD, Long.valueOf(T0 + DAY), true));
-        assertTrue(purchases.hasAutoRenewingSubscription(1L));
-        assertTrue(!purchases.hasAutoRenewingSubscription(2L));
+        assertTrue(!purchases.hasRenewingSubscription(1L, T0));
+        purchases.upsertSubscription(sub("h", 1L, PlayStates.ON_HOLD, Long.valueOf(T0 - DAY), true));
+        assertTrue(purchases.hasRenewingSubscription(1L, T0));
+        assertTrue(!purchases.hasRenewingSubscription(2L, T0));
+    }
+
+    public void testPatronRowsAreSeenByEveryQuery() throws Exception {
+        AndroidPurchaseRow p = sub("p", 1L, PlayStates.ACTIVE, Long.valueOf(now + DAY), false);
+        p.productId = "tier2_yearly";
+        p.renewalProductId = "yearly_subscription";
+        purchases.upsertSubscription(p);
+        assertEquals("yearly_subscription", purchases.find("p").renewalProductId);
+        assertEquals(Boolean.TRUE, purchases.find("p").willRenew);
+        assertEquals(1, purchases.subscriptionsToPoll(now).size());
+        assertEquals(0, purchases.productsToPoll(now).size());
+        assertEquals("p", purchases.liveSubscriptions(1L, now).get(0).tokenHash);
+        p.renewalProductId = null;
+        p.willRenew = null;
+        purchases.upsertSubscription(p);
+        assertNull(purchases.find("p").renewalProductId);
+        assertNull(purchases.find("p").willRenew);
+    }
+
+    public void testUnknownRenewalIsPolledOnceAndLiveStates() throws Exception {
+        String[] ids = {"a", "g", "h", "pa", "c", "cOld", "e", "s", "aOld", "hOld", "paOld"};
+        String[] states = {PlayStates.ACTIVE, PlayStates.IN_GRACE_PERIOD, PlayStates.ON_HOLD, PlayStates.PAUSED,
+                PlayStates.CANCELED, PlayStates.CANCELED, PlayStates.EXPIRED, PlayStates.SUPERSEDED, PlayStates.ACTIVE,
+                PlayStates.ON_HOLD, PlayStates.PAUSED};
+        long[] days = {300, 300, -5, -5, 300, -5, 300, 300, -61, -61, -101};
+        for (int i = 0; i < ids.length; i++) {
+            AndroidPurchaseRow r = sub(ids[i], 1L, states[i], Long.valueOf(now + days[i] * DAY), true);
+            r.willRenew = null;
+            purchases.upsertSubscription(r);
+        }
+        assertEquals("a c g h pa", hashes(purchases.liveSubscriptions(1L, now)));
+        assertEquals("a c cOld g h pa", hashes(purchases.subscriptionsToPoll(now)));
+        purchases.upsertSubscription(sub("a", 1L, PlayStates.ACTIVE, Long.valueOf(now + 300 * DAY), true));
+        assertEquals("c cOld g h pa", hashes(purchases.subscriptionsToPoll(now)));
+    }
+
+    public void testPausedRowIsLiveUpToHundredDays() throws Exception {
+        purchases.upsertSubscription(sub("pa", 1L, PlayStates.PAUSED, Long.valueOf(now - 99 * DAY), true));
+        assertEquals("pa", hashes(purchases.liveSubscriptions(1L, now)));
+        assertEquals("pa", hashes(purchases.subscriptionsToPoll(now)));
+    }
+
+    public void testLiveSubscriptionsNewestFirst() throws Exception {
+        purchases.upsertSubscription(sub("old", 1L, PlayStates.ACTIVE, Long.valueOf(now + 300 * DAY), true));
+        now += DAY;
+        // stored at the same time: the later expiry comes first
+        purchases.upsertSubscription(sub("short", 1L, PlayStates.ACTIVE, Long.valueOf(now + DAY), true));
+        purchases.upsertSubscription(sub("long", 1L, PlayStates.ACTIVE, Long.valueOf(now + 100 * DAY), true));
+        List<AndroidPurchaseRow> live = purchases.liveSubscriptions(1L, now);
+        assertEquals(3, live.size());
+        assertEquals("long", live.get(0).tokenHash);
+        assertEquals("short", live.get(1).tokenHash);
+        assertEquals("old", live.get(2).tokenHash);
+    }
+
+    /** the token hashes, sorted, joined by a blank */
+    private static String hashes(List<AndroidPurchaseRow> rows) {
+        List<String> hashes = new ArrayList<String>();
+        for (AndroidPurchaseRow r : rows) {
+            hashes.add(r.tokenHash);
+        }
+        Collections.sort(hashes);
+        return String.join(" ", hashes);
+    }
+
+    public void testLongestCountingRow() {
+        SubscriberRow a = new SubscriberRow(1L, "a", PlayProducts.YEARLY_LEVEL, T0 - 100 * DAY);
+        SubscriberRow b = new SubscriberRow(1L, "b", SubscriptionTier.PATRON.level, T0 - 10 * DAY);
+        SubscriberRow c = new SubscriberRow(1L, "c", PlayProducts.MONTH_LEVEL, T0 - 40 * DAY);
+        SubscriberRow z = new SubscriberRow(1L, "z", 0, T0);
+        List<SubscriberRow> rows = new ArrayList<SubscriberRow>();
+        Collections.addAll(rows, a, b, c, z);
+
+        assertSame(b, SubscriberRule.longest(rows, T0));
+        rows.remove(b);
+        assertSame(a, SubscriberRule.longest(rows, T0));
+        rows.remove(a);
+        assertNull(SubscriberRule.longest(rows, T0));
     }
 }

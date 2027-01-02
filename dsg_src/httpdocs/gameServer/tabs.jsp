@@ -25,7 +25,7 @@
    {"My Info", "/gameServer/myprofile"},
    {"Preferences", "/gameServer/myprofile/prefs"},
    {"Social", "/gameServer/social?social"},
-   {"Subscriber Settings", "/gameServer/myprofile/donor"},
+   {"Supporter Settings", "/gameServer/myprofile/donor"},
    {"Forum Settings", "/gameServer/forums/settings!tab.jspa"},
    {"Forum Watches", "/gameServer/forums/editwatches!default.jspa"},
    {"My Kids", "/gameServer/myprofile/kids"}

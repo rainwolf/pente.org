@@ -194,7 +194,7 @@
               style="position:relative;font-weight:bold;border:2px <%= textColor2 %> solid; background:#ffd0a7">
             You have reached the limit of games you can play simultaneously on a free account. You can only send open
             invitations until you finish some games.
-            This limit can be removed by becoming a <a href="../subscriptions">subscriber </a>.
+            This limit can be removed by becoming a <a href="../subscriptions">supporter </a>.
          </div>
          <br>
       </td>

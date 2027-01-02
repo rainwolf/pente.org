@@ -8,6 +8,7 @@ import org.apache.log4j.Category;
 import org.pente.gameServer.core.*;
 import org.pente.gameServer.kids.KidAccountRules;
 import org.pente.gameServer.kids.KidChatPolicy;
+import org.pente.gameServer.server.AppClient;
 import org.pente.gameServer.server.Resources;
 import org.pente.message.DSGMessage;
 import org.pente.message.DSGMessageStoreException;
@@ -98,7 +99,9 @@ public class BroadcastServlet extends HttpServlet {
         }
 
         if (!playerData.hasPlayerDonated()) {
-            handleError(request, response, "Broadcasting to followers or friends is only available to subscribers");
+            handleError(request, response, AppClient.isBrowser(request.getParameter("mobile"), request.getHeader("User-Agent"))
+                    ? "Broadcasting to followers or friends is only available to supporters"
+                    : "Broadcasting to followers or friends is only available to subscribers");
             return;
         }
 

@@ -26,11 +26,12 @@ public class FakePlayerGateway implements PlayerGateway {
     public final Map<Long, Integer> vacationDays = new HashMap<Long, Integer>();
     /** vacationDaysLeft answers, 0 when absent */
     public final Map<Long, Integer> daysLeft = new HashMap<Long, Integer>();
-    /** "pid:productId:CLASSIFICATION" per granted() call */
+    /** "pid:productId:CLASSIFICATION" per granted() call, "pid:productId:MOVED_UP" per movedUp() call */
     public final List<String> grants = new ArrayList<String>();
     public final List<Long> changed = new ArrayList<Long>();
     public final List<String> alerts = new ArrayList<String>();
     public volatile long sleepMs;
+    public boolean alertFails;
 
     public FakePlayerGateway(FakeSubscriberStore subscribers, LongSupplier clock) {
         this.subscribers = subscribers;
@@ -77,11 +78,18 @@ public class FakePlayerGateway implements PlayerGateway {
         grants.add(pid + ":" + productId + ":" + classification.name());
     }
 
+    public synchronized void movedUp(long pid, String productId) {
+        grants.add(pid + ":" + productId + ":MOVED_UP");
+    }
+
     public synchronized void entitlementChanged(long pid) {
         changed.add(Long.valueOf(pid));
     }
 
     public synchronized void adminAlert(String message) {
+        if (alertFails) {
+            throw new IllegalStateException("alert channel down");
+        }
         alerts.add(message);
     }
 

@@ -1,7 +1,10 @@
 package org.pente.subscriptions.apple;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongSupplier;
@@ -13,9 +16,12 @@ import org.pente.subscriptions.play.PlayClassification;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.PlayStoreException;
 import org.pente.subscriptions.play.PlayerGateway;
+import org.pente.subscriptions.play.RenewingStore;
 import org.pente.subscriptions.play.SubscriberRow;
 import org.pente.subscriptions.play.SubscriberRule;
 import org.pente.subscriptions.play.SubscriberStore;
+import org.pente.subscriptions.play.SubscriptionInfo;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
  * App Store entitlement logic shared by AppStorePurchaseServlet, AppStoreNotificationServlet and the
@@ -47,10 +53,11 @@ public class AppleEntitlementService {
     private final AppleAccountTokens tokens;
     private final AppleSandboxGate sandbox;
     private final LongSupplier clock;
+    private final RenewingStore otherStore;
 
     public AppleEntitlementService(AppleApi api, AppleVerifier verifier, AppleStore store, SubscriberStore subscribers,
                                    PlayerGateway players, AppleAccountTokens tokens, AppleSandboxGate sandbox,
-                                   LongSupplier clock) {
+                                   LongSupplier clock, RenewingStore otherStore) {
         this.api = api;
         this.verifier = verifier;
         this.store = store;
@@ -59,6 +66,7 @@ public class AppleEntitlementService {
         this.tokens = tokens;
         this.sandbox = sandbox;
         this.clock = clock;
+        this.otherStore = otherStore;
     }
 
     /** the appAccountToken the iOS app passes to Product.PurchaseOption.appAccountToken */
@@ -175,6 +183,23 @@ public class AppleEntitlementService {
         info.vacationAllowed = players.vacationAllowed(pid);
         info.vacationDaysLeft = players.vacationDaysLeft(pid);
         info.products = AppleProducts.ON_SALE;
+        List<AppleRow> live = store.liveSubscriptions(pid, now);
+        info.tiers = SubscriptionTier.appleProductIds();
+        info.subscription = live.isEmpty() ? null : subscriptionInfo(live.get(0), now);
+        info.otherStore = otherStore.hasRenewingSubscription(pid, now) ? "google_play" : null;
+        return info;
+    }
+
+    private static SubscriptionInfo subscriptionInfo(AppleRow row, long now) {
+        SubscriptionInfo info = new SubscriptionInfo();
+        info.productId = row.productId;
+        info.rank = AppleProducts.rank(row.productId);
+        info.expiresMs = row.expiryTimeMs;
+        info.willRenew = row.willRenew;
+        info.renewsAs = row.renewalProductId;
+        boolean graceOver = AppleStates.GRACE.equals(row.state) && row.expiryTimeMs.longValue() <= now;
+        info.state = AppleStates.BILLING_RETRY.equals(row.state) || graceOver
+                ? SubscriptionInfo.PAYMENT_PROBLEM : SubscriptionInfo.ACTIVE;
         return info;
     }
 
@@ -194,13 +219,13 @@ public class AppleEntitlementService {
 
     /**
      * pids, never the tombstone pid 0, owning dsg_subscribers rows for any transaction of this subscription chain:
-     * Get Transaction History V2 filtered to 1YRNOADSORLIMITS, the entries with this originalTransactionId, plus
+     * Get Transaction History V2 filtered to every tier, the entries with this originalTransactionId, plus
      * the originalTransactionId itself, as the legacy verifyReceipt path records them.
      */
     Set<Long> chainOwners(AppleEnvironment env, String originalTransactionId) throws AppleApiException, PlayStoreException {
         Set<String> ids = new LinkedHashSet<String>();
         ids.add(originalTransactionId);
-        for (AppleTransaction t : api.transactionHistory(env, originalTransactionId, AppleProducts.YEARLY)) {
+        for (AppleTransaction t : api.transactionHistory(env, originalTransactionId, SubscriptionTier.appleProductIds())) {
             if (originalTransactionId.equals(t.originalTransactionId)) {
                 ids.add(t.transactionId);
             }
@@ -257,26 +282,36 @@ public class AppleEntitlementService {
         return null;
     }
 
-    /** the owner of this status item, or null when it must not be applied (not ours, Family Sharing, no owner) */
+    /**
+     * the owner of this status item, or null when it must not be applied (not ours, Family Sharing, no owner). The
+     * token on the latest transaction wins over ownerPid: a client can post an old transaction of a subscription
+     * that another account has taken over since.
+     */
     private Long ownerOf(AppleSubscriptionStatus status, AppleEnvironment env, Long ownerPid)
             throws AppleApiException, PlayStoreException {
         AppleTransaction tx = status.transaction;
         if (tx == null || !AppleProducts.isSubscription(tx.productId)) {
-            log4j.warn("AppleEntitlementService: status of " + status.originalTransactionId + " is not 1YRNOADSORLIMITS");
+            log4j.warn("AppleEntitlementService: status of " + status.originalTransactionId + " is not a subscription tier");
             return null;
         }
         if (tx.familyShared) {
             log4j.info("AppleEntitlementService: Family Sharing transaction " + tx.transactionId + " not granted");
             return null;
         }
-        return ownerPid != null ? ownerPid : subscriptionOwner(tx, env);
+        if (ownerPid == null) {
+            return subscriptionOwner(tx, env);
+        }
+        Long tokenPid = tx.appAccountToken == null ? null : tokens.parse(tx.appAccountToken);
+        return tokenPid != null ? tokenPid : ownerPid;
     }
 
     /**
      * Read Apple's status of one subscription chain and bring dsg_subscribers and dsg_subscribers_apple in line:
      * grant the latest transaction, extend it during grace, clamp it on expiry or revocation, revoke a refunded one.
+     * Then end the time of the transactions a move to a higher tier replaced, whoever owns them.
      *
      * @param ownerPid the owner a client POST already resolved (§4.3), or null for notifications and pollers
+     * @return SHARED when the subscription turned out to be another account's than ownerPid
      */
     public PlayClassification syncSubscription(String originalTransactionId, AppleEnvironment env, Long ownerPid)
             throws AppleApiException, PlayStoreException {
@@ -288,6 +323,8 @@ public class AppleEntitlementService {
         if (pid == null || !sandboxAllowed(env, pid.longValue())) {
             return PlayClassification.INVALID;
         }
+        Map<String, AppleTransaction> successors = successorsOfUpgraded(status, env);
+        PlayClassification result;
         synchronized (EntitlementLocks.lockFor(pid.longValue())) {
             // Re-read under the lock: an answer read before another sync of this chain was applied must never be
             // applied after it.
@@ -300,11 +337,89 @@ public class AppleEntitlementService {
                 log4j.warn("AppleEntitlementService: owner of " + originalTransactionId + " changed during the sync");
                 return PlayClassification.INVALID;
             }
-            return syncSubscriptionLocked(fresh, env, pid.longValue());
+            result = syncSubscriptionLocked(fresh, env, pid.longValue(), successors);
+        }
+        // after the release: a replaced transaction can be another account's, and two locks are never nested
+        for (Map.Entry<String, AppleTransaction> replaced : successors.entrySet()) {
+            endReplaced(replaced.getKey(), replaced.getValue().purchaseDateMs.longValue());
+        }
+        boolean granted = result != PlayClassification.INVALID && result != PlayClassification.INACTIVE;
+        return granted && ownerPid != null && ownerPid.longValue() != pid.longValue() ? PlayClassification.SHARED : result;
+    }
+
+    /**
+     * Each transaction of this chain that a move to a higher tier replaced, with the transaction that followed it.
+     * Empty unless the chain is now on a higher tier. A failed lookup never blocks the grant: the sweep repeats it.
+     */
+    private Map<String, AppleTransaction> successorsOfUpgraded(AppleSubscriptionStatus status, AppleEnvironment env) {
+        String otid = status.originalTransactionId;
+        if (AppleProducts.rank(status.transaction.productId) <= 1) {
+            return Collections.emptyMap();
+        }
+        List<AppleTransaction> history;
+        try {
+            history = api.transactionHistory(env, otid, SubscriptionTier.appleProductIds());
+        } catch (AppleApiException e) {
+            log4j.warn("AppleEntitlementService: history of " + otid + " failed, replaced time is ended at a later sync: " + e);
+            return Collections.emptyMap();
+        }
+        Map<String, AppleTransaction> successors = new LinkedHashMap<String, AppleTransaction>();
+        for (AppleTransaction t : history) {
+            if (!t.upgraded || !otid.equals(t.originalTransactionId) || t.purchaseDateMs == null) {
+                continue;
+            }
+            AppleTransaction next = null;
+            for (AppleTransaction later : history) {
+                if (otid.equals(later.originalTransactionId) && later.purchaseDateMs != null
+                        && later.purchaseDateMs.longValue() > t.purchaseDateMs.longValue()
+                        && (next == null || later.purchaseDateMs.longValue() < next.purchaseDateMs.longValue())) {
+                    next = later;
+                }
+            }
+            if (next != null) {
+                successors.put(t.transactionId, next);
+            }
+        }
+        return successors;
+    }
+
+    /** Apple refunded the rest of a replaced transaction: shorten its row, never to level 0, under its own owner's lock */
+    private void endReplaced(String txId, long endMs) throws PlayStoreException {
+        SubscriberRow replaced = subscribers.findByTransactionId(txId);
+        if (replaced == null || replaced.pid == 0) {
+            return;
+        }
+        synchronized (EntitlementLocks.lockFor(replaced.pid)) {
+            clamp(replaced.pid, txId, endMs, clock.getAsLong());
         }
     }
 
-    private PlayClassification syncSubscriptionLocked(AppleSubscriptionStatus status, AppleEnvironment env, long pid)
+    /**
+     * tx replaced a lower tier of pid that was still running. A later renewal of the higher tier is no move: it
+     * follows a transaction of its own tier, in Apple's history and in our row. Nor is a purchase on top of another
+     * account's lower tier: pid never had it. A lower tier without a known owner counts as pid's own.
+     */
+    private boolean isMoveUp(AppleTransaction tx, long pid, AppleRow prior, Map<String, AppleTransaction> successors)
+            throws PlayStoreException {
+        boolean replacedLower = prior != null && AppleProducts.isSubscription(prior.productId)
+                && AppleProducts.rank(prior.productId) < AppleProducts.rank(tx.productId)
+                && prior.expiryTimeMs != null && tx.purchaseDateMs != null
+                && prior.expiryTimeMs.longValue() > tx.purchaseDateMs.longValue();
+        long holder = prior == null ? 0 : prior.pid;
+        for (Map.Entry<String, AppleTransaction> e : successors.entrySet()) {
+            if (tx.transactionId.equals(e.getValue().transactionId)) {
+                replacedLower = true;
+                SubscriberRow replaced = subscribers.findByTransactionId(e.getKey());
+                if (replaced != null && replaced.pid != 0) {
+                    holder = replaced.pid;
+                }
+            }
+        }
+        return replacedLower && (holder == 0 || holder == pid);
+    }
+
+    private PlayClassification syncSubscriptionLocked(AppleSubscriptionStatus status, AppleEnvironment env, long pid,
+                                                      Map<String, AppleTransaction> successors)
             throws PlayStoreException {
         long now = clock.getAsLong();
         AppleTransaction tx = status.transaction;
@@ -347,9 +462,15 @@ public class AppleEntitlementService {
             // ACTIVE: expiresDate - 364 days. GRACE: the later of expiresDate and gracePeriodExpiresDate, minus 364 days;
             // an existing row's paymentdate is only ever moved forward (compared against the current paymentdate below).
             long paymentDate = effective.longValue() - PlayProducts.PAYMENTDATE_OFFSET_MS;
-            if (subscribers.insert(new SubscriberRow(pid, txId, PlayProducts.YEARLY_LEVEL, paymentDate))) {
+            // before the insert: a failed read after it would lose the message for good
+            boolean movedUp = isMoveUp(tx, pid, prior, successors);
+            if (subscribers.insert(new SubscriberRow(pid, txId, AppleProducts.level(tx.productId), paymentDate))) {
                 result = txId.equals(otid) ? PlayClassification.NEW : PlayClassification.RENEWAL;
-                players.granted(pid, tx.productId, result);
+                if (movedUp) {
+                    players.movedUp(pid, tx.productId);
+                } else {
+                    players.granted(pid, tx.productId, result);
+                }
             } else {
                 SubscriberRow existing = subscribers.findByTransactionId(txId);
                 if (existing == null || existing.pid != pid) {
@@ -380,6 +501,11 @@ public class AppleEntitlementService {
         row.state = state;
         row.environment = env;
         row.tokenStamped = (prior != null && prior.tokenStamped) || tx.appAccountToken != null;
+        if (status.renewal != null) {
+            row.willRenew = status.renewal.willRenew;
+            String renewsAs = status.renewal.autoRenewProductId;
+            row.renewalProductId = Boolean.TRUE.equals(row.willRenew) && !tx.productId.equals(renewsAs) ? renewsAs : null;
+        }
         if (prior == null || !row.sameContent(prior)) {
             store.upsert(row);
             if (moving) {
@@ -719,6 +845,10 @@ public class AppleEntitlementService {
 
     /** Apple no longer shows a revocation: restore the level, or grant a tombstoned purchase that was never granted */
     private void unrevoke(AppleTransaction tx) throws PlayStoreException {
+        if (tx.upgraded) {
+            // its rest was refunded at the move up, whatever happened to a later refund
+            return;
+        }
         SubscriberRow seen = subscribers.findByTransactionId(tx.transactionId);
         if (seen == null || !revokedHere(tx, seen)) {
             return;

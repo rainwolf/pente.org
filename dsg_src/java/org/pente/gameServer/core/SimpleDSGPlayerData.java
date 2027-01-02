@@ -45,6 +45,8 @@ public class SimpleDSGPlayerData implements DSGPlayerData, Serializable {
     private boolean unlimitedMobileTBGames;
     private boolean databaseAccess;
     private Date subscriptionExpiration;
+    // null in players that Redis cached before this field existed
+    private Date nextLevelChange;
     private Date lastLoginDate;
     private Date registerDate;
     private Date deRegisterDate;
@@ -196,6 +198,10 @@ public class SimpleDSGPlayerData implements DSGPlayerData, Serializable {
         return this.subscriptionExpiration;
     }
 
+    public Date getNextLevelChange() {
+        return this.nextLevelChange;
+    }
+
     public void setShowAds(boolean showAds) {
         this.showAds = showAds;
     }
@@ -214,6 +220,10 @@ public class SimpleDSGPlayerData implements DSGPlayerData, Serializable {
 
     public void setSubscriptionExpiration(Date expirationDate) {
         this.subscriptionExpiration = expirationDate;
+    }
+
+    public void setNextLevelChange(Date nextLevelChange) {
+        this.nextLevelChange = nextLevelChange;
     }
 
     public boolean showAds() {

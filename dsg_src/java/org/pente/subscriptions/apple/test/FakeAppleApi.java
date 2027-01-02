@@ -81,7 +81,7 @@ public class FakeAppleApi implements AppleApi {
     }
 
     public synchronized List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId,
-                                                                  String productId) throws AppleApiException {
+                                                                  List<String> productIds) throws AppleApiException {
         calls.add("history:" + anyTransactionId + ":" + env);
         if (failHistory > 0) {
             failHistory--;
@@ -91,7 +91,7 @@ public class FakeAppleApi implements AppleApi {
         List<AppleTransaction> answer = histories.get(anyTransactionId);
         if (answer != null) {
             for (AppleTransaction t : answer) {
-                if (productId.equals(t.productId)) {
+                if (productIds.contains(t.productId)) {
                     copy.add(t.copy());
                 }
             }

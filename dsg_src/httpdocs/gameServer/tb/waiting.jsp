@@ -276,7 +276,7 @@ below and do not specify a player to invite.<br>
          <% if (limitExceeded) { %>
          You have reached the limit of games you can play simultaenously on a free account. You can accept these
          invitations when you finish some games.
-         This limit can be removed by becoming a subscriber.
+         This limit can be removed by becoming a supporter.
          <br>
          <br>
          <%}%>

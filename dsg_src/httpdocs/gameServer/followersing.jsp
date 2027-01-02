@@ -55,8 +55,8 @@
 %>
 <br>
 
-This page provides an overview of players you follow and players who follow you. Following someone means you subscribe to updates from that player. There are no updates implemented at the moment, but first one to be implemented is being able to notify followers that you are available to play in the live game room. Non-subscribers can follow up to <%= followingLimit %> players,
-<a href="https://pente.org/gameServer/subscriptions">subscribers</a> are not limited.
+This page provides an overview of players you follow and players who follow you. Following someone means you subscribe to updates from that player. There are no updates implemented at the moment, but first one to be implemented is being able to notify followers that you are available to play in the live game room. Non-supporters can follow up to <%= followingLimit %> players,
+<a href="https://pente.org/gameServer/subscriptions">supporters</a> are not limited.
 
 <center>
    <br>

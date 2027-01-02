@@ -1,6 +1,7 @@
 package org.pente.subscriptions.play;
 
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.List;
 
 import org.pente.gameServer.core.MySQLDSGPlayerStorer;
@@ -68,6 +69,20 @@ public final class SubscriberRule {
             }
         }
         return expiration;
+    }
+
+    /** the counting row with the latest implied end, or null when none counts at nowMs */
+    public static SubscriberRow longest(List<SubscriberRow> rows, long nowMs) {
+        SubscriberRow longest = null;
+        long latest = 0;
+        for (SubscriberRow row : rows) {
+            Long expiry = expirationMs(Collections.singletonList(row), nowMs);
+            if (expiry != null && (longest == null || expiry.longValue() > latest)) {
+                longest = row;
+                latest = expiry.longValue();
+            }
+        }
+        return longest;
     }
 
     /** getSubscriberLevel() as getSubscriberData computes it at nowMs */

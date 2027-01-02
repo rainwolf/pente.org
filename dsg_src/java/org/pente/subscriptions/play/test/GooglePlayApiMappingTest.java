@@ -1,12 +1,17 @@
 package org.pente.subscriptions.play.test;
 
 import java.util.Arrays;
+import java.util.List;
 
 import junit.framework.TestCase;
 
+import com.google.api.services.androidpublisher.model.AutoRenewingPlan;
+import com.google.api.services.androidpublisher.model.CanceledStateContext;
+import com.google.api.services.androidpublisher.model.DeferredItemReplacement;
 import com.google.api.services.androidpublisher.model.ExternalAccountIdentifiers;
 import com.google.api.services.androidpublisher.model.OutOfAppPurchaseContext;
 import com.google.api.services.androidpublisher.model.ProductPurchase;
+import com.google.api.services.androidpublisher.model.ReplacementCancellation;
 import com.google.api.services.androidpublisher.model.SubscriptionPurchaseLineItem;
 import com.google.api.services.androidpublisher.model.SubscriptionPurchaseV2;
 import com.google.api.services.androidpublisher.model.TokenPagination;
@@ -60,6 +65,94 @@ public class GooglePlayApiMappingTest extends TestCase {
         assertNull(s.expiryTimeMs);
         assertNull(s.obfuscatedAccountId);
         assertNull(s.expiredPurchaseToken);
+    }
+
+    public void testPlannedMoveDownReadsTheOwnedItem() {
+        SubscriptionPurchaseLineItem next = item("yearly_subscription", null, null);
+        SubscriptionPurchaseLineItem owned = item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z")
+                .setAutoRenewingPlan(new AutoRenewingPlan())
+                .setDeferredItemReplacement(new DeferredItemReplacement().setProductId("yearly_subscription"));
+        for (List<SubscriptionPurchaseLineItem> items : Arrays.asList(Arrays.asList(next, owned), Arrays.asList(owned, next))) {
+            PlaySubscription s = map("SUBSCRIPTION_STATE_ACTIVE", items);
+            assertEquals("tier2_yearly", s.productId);
+            assertEquals("GPA.1", s.latestSuccessfulOrderId);
+            assertEquals("yearly_subscription", s.renewsAs);
+            assertEquals(Boolean.TRUE, s.willRenew);
+        }
+    }
+
+    public void testAfterThePlannedMoveTheNewItemIsOwned() {
+        PlaySubscription s = map("SUBSCRIPTION_STATE_ACTIVE", Arrays.asList(
+                item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z"),
+                item("yearly_subscription", "GPA.2", "2028-10-11T09:30:00Z")
+                        .setAutoRenewingPlan(new AutoRenewingPlan().setAutoRenewEnabled(Boolean.TRUE))));
+        assertEquals("yearly_subscription", s.productId);
+        assertEquals("GPA.2", s.latestSuccessfulOrderId);
+        assertNull(s.renewsAs);
+        assertEquals(Boolean.TRUE, s.willRenew);
+    }
+
+    public void testRenewalIsKnownOnlyWhenGoogleSaysSo() {
+        SubscriptionPurchaseLineItem bare = item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z");
+        assertNull(map("SUBSCRIPTION_STATE_ACTIVE", Arrays.asList(bare)).willRenew);
+        assertEquals(Boolean.FALSE, map("SUBSCRIPTION_STATE_CANCELED", Arrays.asList(bare)).willRenew);
+        bare.setDeferredItemReplacement(new DeferredItemReplacement().setProductId("yearly_subscription"));
+        PlaySubscription cancelled = map("SUBSCRIPTION_STATE_CANCELED", Arrays.asList(bare));
+        assertEquals(Boolean.FALSE, cancelled.willRenew);
+        assertNull(cancelled.renewsAs);
+    }
+
+    /** the API leaves autoRenewEnabled out when it is false */
+    public void testAnAutoRenewingPlanWithoutTheFlagWillNotRenew() {
+        SubscriptionPurchaseLineItem off = item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z")
+                .setAutoRenewingPlan(new AutoRenewingPlan());
+        assertEquals(Boolean.FALSE, map("SUBSCRIPTION_STATE_ACTIVE", Arrays.asList(off)).willRenew);
+    }
+
+    public void testReplacedAndPending() {
+        SubscriptionPurchaseV2 v2 = new SubscriptionPurchaseV2().setSubscriptionState("SUBSCRIPTION_STATE_EXPIRED")
+                .setCanceledStateContext(new CanceledStateContext().setReplacementCancellation(new ReplacementCancellation()))
+                .setLineItems(Arrays.asList(item("yearly_subscription", "GPA.1", "2027-10-11T09:30:00Z")));
+        assertTrue(GooglePlayApiMapping.toSubscription(v2).replaced);
+        PlaySubscription pending = map("SUBSCRIPTION_STATE_PENDING", Arrays.asList(item("tier2_yearly", null, null)));
+        assertEquals("tier2_yearly", pending.productId);
+        assertNull(pending.latestSuccessfulOrderId);
+        assertTrue(!pending.replaced);
+    }
+
+    public void testWithoutAnOwnedItemTheLatestExpiryThenTheFirstItemIsRead() {
+        assertEquals("tier2_yearly", map("SUBSCRIPTION_STATE_ACTIVE", Arrays.asList(
+                item("other_product", "GPA.1", "yesterday"),
+                item("yearly_subscription", null, "2027-10-11T09:30:00Z"),
+                item("tier2_yearly", null, "2028-10-11T09:30:00Z"))).productId);
+        assertEquals("tier2_yearly", map("SUBSCRIPTION_STATE_PENDING", Arrays.asList(
+                item("tier2_yearly", null, null), item("yearly_subscription", null, null))).productId);
+    }
+
+    public void testAnItemWithoutAnOrderNeverWinsFromThePaidItem() {
+        SubscriptionPurchaseLineItem owned = item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z");
+        SubscriptionPurchaseLineItem unpaid = item("yearly_subscription", null, "2028-10-11T09:30:00Z");
+        for (List<SubscriptionPurchaseLineItem> items : Arrays.asList(Arrays.asList(unpaid, owned), Arrays.asList(owned, unpaid))) {
+            PlaySubscription s = map("SUBSCRIPTION_STATE_ACTIVE", items);
+            assertEquals("tier2_yearly", s.productId);
+            assertEquals("GPA.1", s.latestSuccessfulOrderId);
+        }
+    }
+
+    public void testAReplacementByTheOwnedProductIsNoChange() {
+        PlaySubscription s = map("SUBSCRIPTION_STATE_ACTIVE", Arrays.asList(
+                item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z")
+                        .setDeferredItemReplacement(new DeferredItemReplacement().setProductId("tier2_yearly"))));
+        assertEquals(Boolean.TRUE, s.willRenew);
+        assertNull(s.renewsAs);
+    }
+
+    private static SubscriptionPurchaseLineItem item(String product, String order, String expiry) {
+        return new SubscriptionPurchaseLineItem().setProductId(product).setLatestSuccessfulOrderId(order).setExpiryTime(expiry);
+    }
+
+    private static PlaySubscription map(String state, List<SubscriptionPurchaseLineItem> items) {
+        return GooglePlayApiMapping.toSubscription(new SubscriptionPurchaseV2().setSubscriptionState(state).setLineItems(items));
     }
 
     public void testParseTime() {

@@ -15,6 +15,7 @@ import org.pente.subscriptions.play.PlayProduct;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.SubscriberRow;
 import org.pente.subscriptions.play.SubscriberRule;
+import org.pente.subscriptions.play.SubscriptionTier;
 import org.pente.turnBased.TBVacation;
 
 /**
@@ -59,7 +60,7 @@ public class EntitlementExtractionTest extends TestCase {
         final FakeSubscriberStore subscribers = new FakeSubscriberStore();
         AccountIds ids = AccountIds.fromSecret("test-secret");
         final PlayEntitlementService service = new PlayEntitlementService(api, new FakeAndroidPurchaseStore(clock),
-                subscribers, new FakePlayerGateway(subscribers, clock), ids, clock);
+                subscribers, new FakePlayerGateway(subscribers, clock), ids, clock, (pid, at) -> false);
         PlayProduct p = new PlayProduct();
         p.productId = PlayProducts.MONTH_PASS;
         p.purchaseState = Integer.valueOf(0);
@@ -119,8 +120,22 @@ public class EntitlementExtractionTest extends TestCase {
     public void testGrantAlertNamesTheStore() {
         assertEquals("Google Play month_pass (new) for rainwolf",
                 DsgPlayGateway.grantAlert("Google Play", "month_pass", PlayClassification.NEW, "rainwolf"));
-        assertEquals("App Store 1YRNOADSORLIMITS (renewal) for rainwolf",
+        assertEquals("App Store Supporter (renewal) for rainwolf",
                 DsgPlayGateway.grantAlert("App Store", "1YRNOADSORLIMITS", PlayClassification.RENEWAL, "rainwolf"));
+        assertEquals("Google Play Patron (new) for rainwolf",
+                DsgPlayGateway.grantAlert("Google Play", "tier2_yearly", PlayClassification.NEW, "rainwolf"));
+        assertEquals("Google Play Patron (moved up) for rainwolf",
+                DsgPlayGateway.movedUpAlert("Google Play", "tier2_yearly", "rainwolf"));
+    }
+
+    public void testMovedUpMessage() {
+        assertEquals("You are now a Patron", DsgPlayGateway.movedUpSubject(SubscriptionTier.PATRON));
+        assertEquals("Hi there,\n\n Thank you for moving up to Patron. You keep everything you had, and your name can now be animated:"
+                + " pick an effect under Supporter Settings in your profile.\n\nHave oodles of fun here at pente.org."
+                + "\n\nPS: if you have any questions, feel free to reply to this message.",
+                DsgPlayGateway.movedUpBody(SubscriptionTier.PATRON));
+        assertTrue("only the tier that brings the animated name mentions it",
+                !DsgPlayGateway.movedUpBody(SubscriptionTier.SUPPORTER).contains("animated"));
     }
 
     public void testDaysLeftIsWholeDays() {

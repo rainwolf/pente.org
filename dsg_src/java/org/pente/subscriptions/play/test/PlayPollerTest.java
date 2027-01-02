@@ -75,6 +75,8 @@ public class PlayPollerTest extends PlayServiceTestCase {
     public void testFarFromExpiryAcknowledgedRowIsNotPolled() throws Exception {
         PlaySubscription s = subscription("y", PID, PlayStates.ACTIVE, "GPA.y", now + 300 * DAY);
         service.syncSubscription("y", null);
+        // an unknown renewal answer would get the row polled once
+        android("y").willRenew = Boolean.TRUE;
         s.latestSuccessfulOrderId = "GPA.y..0";
         service.pollSubscriptions();
         assertNull(row("GPA.y..0"));

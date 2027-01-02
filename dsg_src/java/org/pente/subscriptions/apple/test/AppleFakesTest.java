@@ -24,6 +24,7 @@ import org.pente.subscriptions.play.PlayProducts;
 public class AppleFakesTest extends TestCase {
 
     private static final long DAY = PlayProducts.DAY_MS;
+    private static final long PID = 23000000020001L;
     private long now = 1760536800000L;
     private final LongSupplier clock = new LongSupplier() {
         public long getAsLong() {
@@ -44,6 +45,7 @@ public class AppleFakesTest extends TestCase {
         r.expiryTimeMs = expiryMs;
         r.state = state;
         r.environment = AppleEnvironment.PRODUCTION;
+        r.willRenew = Boolean.TRUE;
         return r;
     }
 
@@ -99,6 +101,86 @@ public class AppleFakesTest extends TestCase {
         assertTrue(store.hasActiveSubscription(23000000020001L, now));
         store.setState("g", AppleStates.BILLING_RETRY);
         assertTrue(!store.hasActiveSubscription(23000000020001L, now));
+    }
+
+    public void testPatronRowsAreSeenByEveryQuery() throws Exception {
+        FakeAppleStore store = new FakeAppleStore(clock);
+        AppleRow p = row("p", "tier2_yearly", AppleStates.ACTIVE, Long.valueOf(now + DAY));
+        p.renewalProductId = "1YRNOADSORLIMITS";
+        store.upsert(p);
+        assertEquals("1YRNOADSORLIMITS", store.find("p").renewalProductId);
+        assertEquals(Boolean.TRUE, store.find("p").willRenew);
+        assertTrue(store.hasActiveSubscription(PID, now));
+        assertEquals(1, store.subscriptionsToPoll(now).size());
+        assertEquals(1, store.staleActive(now + 2 * DAY).size());
+        AppleRow cancelled = row("c", "tier2_yearly", AppleStates.ACTIVE, Long.valueOf(now - DAY));
+        cancelled.willRenew = Boolean.FALSE;
+        store.upsert(cancelled);
+        assertEquals(Boolean.FALSE, store.find("c").willRenew);
+        assertEquals("p ", ids(store.liveSubscriptions(PID, now)));
+        p.renewalProductId = null;
+        p.willRenew = null;
+        store.upsert(p);
+        assertNull(store.find("p").renewalProductId);
+        assertNull(store.find("p").willRenew);
+    }
+
+    public void testUnknownRenewalIsPolledHoweverFarTheExpiry() throws Exception {
+        FakeAppleStore store = new FakeAppleStore(clock);
+        AppleRow r = row("far", "1YRNOADSORLIMITS", AppleStates.ACTIVE, Long.valueOf(now + 300 * DAY));
+        r.willRenew = null;
+        store.upsert(r);
+        now += 36 * DAY; // past "updated in the last 35 days"
+        assertEquals(1, store.subscriptionsToPoll(now).size());
+        r.willRenew = Boolean.FALSE;
+        store.upsert(r);
+        now += 36 * DAY;
+        assertEquals(0, store.subscriptionsToPoll(now).size());
+    }
+
+    public void testLiveSubscriptionStatesNewestFirst() throws Exception {
+        FakeAppleStore store = new FakeAppleStore(clock);
+        // oldest first, so the expected order is not the insertion order
+        store.upsert(row("retry", AppleProducts.YEARLY, AppleStates.BILLING_RETRY, Long.valueOf(now - 100 * DAY)));
+        now += DAY;
+        AppleRow unknown = row("unknown", AppleProducts.YEARLY, AppleStates.ACTIVE, Long.valueOf(now + DAY));
+        unknown.willRenew = null;
+        store.upsert(unknown);
+        now += DAY;
+        AppleRow cancelled = row("cancelled", "tier2_yearly", AppleStates.GRACE, Long.valueOf(now + 2 * DAY));
+        cancelled.willRenew = Boolean.FALSE;
+        store.upsert(cancelled);
+        now += DAY;
+        // stored in the same second: the later expiry comes first
+        store.upsert(row("short", "tier2_yearly", AppleStates.ACTIVE, Long.valueOf(now + DAY)));
+        store.upsert(row("long", AppleProducts.YEARLY, AppleStates.ACTIVE, Long.valueOf(now + 100 * DAY)));
+        store.upsert(row("late", AppleProducts.YEARLY, AppleStates.ACTIVE, Long.valueOf(now - DAY)));
+        store.upsert(row("stale", AppleProducts.YEARLY, AppleStates.ACTIVE, Long.valueOf(now - 3 * DAY)));
+        store.upsert(row("expired", AppleProducts.YEARLY, AppleStates.EXPIRED, Long.valueOf(now + DAY)));
+        store.upsert(row("revoked", "tier2_yearly", AppleStates.REVOKED, Long.valueOf(now + DAY)));
+        store.upsert(row("pass", AppleProducts.MONTH_PASS, AppleStates.ACTIVE, Long.valueOf(now + DAY)));
+        assertEquals("long short late cancelled unknown retry ", ids(store.liveSubscriptions(PID, now)));
+        assertEquals("", ids(store.liveSubscriptions(PID + 1, now)));
+    }
+
+    public void testRenewalFactsAreContent() {
+        AppleRow a = row("x", "tier2_yearly", AppleStates.ACTIVE, Long.valueOf(now));
+        AppleRow b = a.copy();
+        assertTrue(a.sameContent(b));
+        b.willRenew = Boolean.FALSE;
+        assertTrue(!a.sameContent(b));
+        b = a.copy();
+        b.renewalProductId = "1YRNOADSORLIMITS";
+        assertTrue(!a.sameContent(b));
+    }
+
+    /** the original transaction ids in list order, each followed by a blank */
+    private static String ids(List<AppleRow> rows) {
+        StringBuilder ids = new StringBuilder();
+        for (AppleRow r : rows) {
+            ids.append(r.originalTransactionId).append(' ');
+        }
+        return ids.toString();
     }
 
     public void testNotificationsAndHighWaterMark() throws Exception {

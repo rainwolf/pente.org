@@ -13,9 +13,11 @@ import java.util.function.LongSupplier;
 import org.pente.database.DBHandler;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.PlayStoreException;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
- * JDBC storage for the App Store tables (migration dsg_src/sql/2026-10-15-app-store-server.sql). Every timestamp
+ * JDBC storage for the App Store tables (migration dsg_src/sql/2026-10-15-app-store-server.sql
+ * and 2027-01-02-subscription-tiers.sql). Every timestamp
  * comes from the JVM clock, never from SQL NOW(), so it compares consistently with getSubscriberData.
  * dsg_subscribers itself is MySQLPlayStore's SubscriberStore.
  */
@@ -24,7 +26,7 @@ public class MySQLAppleStore implements AppleStore {
     private static final long DAY = PlayProducts.DAY_MS;
 
     private static final String COLUMNS = "original_transaction_id, pid, product_id, latest_transaction_id, "
-            + "expiry_time, state, environment, token_stamped, created, updated";
+            + "expiry_time, state, environment, token_stamped, created, updated, renewal_product_id, will_renew";
 
     private final DBHandler dbHandler;
     private final LongSupplier clock;
@@ -60,6 +62,14 @@ public class MySQLAppleStore implements AppleStore {
         return new Timestamp(ms);
     }
 
+    /** sets strings from index on and returns the next free index */
+    private static int setStrings(PreparedStatement stmt, int index, List<String> values) throws SQLException {
+        for (String value : values) {
+            stmt.setString(index++, value);
+        }
+        return index;
+    }
+
     private static List<AppleRow> readRows(PreparedStatement stmt) throws SQLException {
         List<AppleRow> rows = new ArrayList<AppleRow>();
         try (ResultSet rs = stmt.executeQuery()) {
@@ -76,6 +86,9 @@ public class MySQLAppleStore implements AppleStore {
                 r.tokenStamped = rs.getInt("token_stamped") != 0;
                 r.createdMs = rs.getTimestamp("created").getTime();
                 r.updatedMs = rs.getTimestamp("updated").getTime();
+                r.renewalProductId = rs.getString("renewal_product_id");
+                int willRenew = rs.getInt("will_renew");
+                r.willRenew = rs.wasNull() ? null : Boolean.valueOf(willRenew != 0);
                 rows.add(r);
             }
         }
@@ -99,12 +112,13 @@ public class MySQLAppleStore implements AppleStore {
         withConnection("upsert dsg_subscribers_apple row", new Work<Void>() {
             public Void run(Connection con) throws SQLException {
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "INSERT INTO dsg_subscribers_apple (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                        "INSERT INTO dsg_subscribers_apple (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                                 + "ON DUPLICATE KEY UPDATE pid = VALUES(pid), product_id = VALUES(product_id), "
                                 + "latest_transaction_id = VALUES(latest_transaction_id), "
                                 + "expiry_time = VALUES(expiry_time), state = VALUES(state), "
                                 + "environment = VALUES(environment), token_stamped = VALUES(token_stamped), "
-                                + "updated = VALUES(updated)")) {
+                                + "updated = VALUES(updated), renewal_product_id = VALUES(renewal_product_id), "
+                                + "will_renew = VALUES(will_renew)")) {
                     Timestamp now = ts(clock.getAsLong());
                     stmt.setString(1, row.originalTransactionId);
                     stmt.setLong(2, row.pid);
@@ -120,6 +134,12 @@ public class MySQLAppleStore implements AppleStore {
                     stmt.setInt(8, row.tokenStamped ? 1 : 0);
                     stmt.setTimestamp(9, now);
                     stmt.setTimestamp(10, now);
+                    stmt.setString(11, row.renewalProductId);
+                    if (row.willRenew == null) {
+                        stmt.setNull(12, Types.TINYINT);
+                    } else {
+                        stmt.setInt(12, row.willRenew.booleanValue() ? 1 : 0);
+                    }
                     stmt.executeUpdate();
                 }
                 return null;
@@ -158,14 +178,15 @@ public class MySQLAppleStore implements AppleStore {
     public boolean hasActiveSubscription(final long pid, final long nowMs) throws PlayStoreException {
         return withConnection("find active apple subscription", new Work<Boolean>() {
             public Boolean run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.appleProductIds();
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT 1 FROM dsg_subscribers_apple WHERE pid = ? AND product_id = ? "
-                                + "AND state IN (?, ?) AND expiry_time > ? LIMIT 1")) {
+                        "SELECT 1 FROM dsg_subscribers_apple WHERE pid = ? AND product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND state IN (?, ?) AND expiry_time > ? LIMIT 1")) {
                     stmt.setLong(1, pid);
-                    stmt.setString(2, AppleProducts.YEARLY);
-                    stmt.setString(3, AppleStates.ACTIVE);
-                    stmt.setString(4, AppleStates.GRACE);
-                    stmt.setTimestamp(5, ts(nowMs));
+                    int i = setStrings(stmt, 2, tiers);
+                    stmt.setString(i++, AppleStates.ACTIVE);
+                    stmt.setString(i++, AppleStates.GRACE);
+                    stmt.setTimestamp(i, ts(nowMs));
                     try (ResultSet rs = stmt.executeQuery()) {
                         return Boolean.valueOf(rs.next());
                     }
@@ -174,19 +195,44 @@ public class MySQLAppleStore implements AppleStore {
         }).booleanValue();
     }
 
+    public List<AppleRow> liveSubscriptions(final long pid, final long nowMs) throws PlayStoreException {
+        return withConnection("list live apple subscriptions", new Work<List<AppleRow>>() {
+            public List<AppleRow> run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.appleProductIds();
+                try (PreparedStatement stmt = con.prepareStatement(
+                        "SELECT " + COLUMNS + " FROM dsg_subscribers_apple WHERE pid = ? AND product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND (state = ? "
+                                + "OR (state IN (?, ?) AND expiry_time > CASE WHEN will_renew = 0 THEN ? ELSE ? END)) "
+                                + "ORDER BY created DESC, expiry_time DESC")) {
+                    stmt.setLong(1, pid);
+                    int i = setStrings(stmt, 2, tiers);
+                    stmt.setString(i++, AppleStates.BILLING_RETRY);
+                    stmt.setString(i++, AppleStates.ACTIVE);
+                    stmt.setString(i++, AppleStates.GRACE);
+                    stmt.setTimestamp(i++, ts(nowMs));
+                    // a renewal message can be late
+                    stmt.setTimestamp(i, ts(nowMs - 2 * DAY));
+                    return readRows(stmt);
+                }
+            }
+        });
+    }
+
     public List<AppleRow> subscriptionsToPoll(final long nowMs) throws PlayStoreException {
         return withConnection("list apple subscriptions to poll", new Work<List<AppleRow>>() {
             public List<AppleRow> run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.appleProductIds();
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT " + COLUMNS + " FROM dsg_subscribers_apple WHERE product_id = ? AND ("
-                                + "(state IN (?, ?, ?) AND expiry_time < ?) OR updated >= ?) "
+                        "SELECT " + COLUMNS + " FROM dsg_subscribers_apple WHERE product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND ("
+                                + "(state IN (?, ?, ?) AND (expiry_time < ? OR will_renew IS NULL)) OR updated >= ?) "
                                 + "ORDER BY created, original_transaction_id")) {
-                    stmt.setString(1, AppleProducts.YEARLY);
-                    stmt.setString(2, AppleStates.ACTIVE);
-                    stmt.setString(3, AppleStates.GRACE);
-                    stmt.setString(4, AppleStates.BILLING_RETRY);
-                    stmt.setTimestamp(5, ts(nowMs + 2 * DAY));
-                    stmt.setTimestamp(6, ts(nowMs - 35 * DAY));
+                    int i = setStrings(stmt, 1, tiers);
+                    stmt.setString(i++, AppleStates.ACTIVE);
+                    stmt.setString(i++, AppleStates.GRACE);
+                    stmt.setString(i++, AppleStates.BILLING_RETRY);
+                    stmt.setTimestamp(i++, ts(nowMs + 2 * DAY));
+                    stmt.setTimestamp(i, ts(nowMs - 35 * DAY));
                     return readRows(stmt);
                 }
             }
@@ -209,12 +255,13 @@ public class MySQLAppleStore implements AppleStore {
     public List<AppleRow> staleActive(final long expiredBeforeMs) throws PlayStoreException {
         return withConnection("list stale ACTIVE apple rows", new Work<List<AppleRow>>() {
             public List<AppleRow> run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.appleProductIds();
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT " + COLUMNS + " FROM dsg_subscribers_apple WHERE product_id = ? AND state = ? "
-                                + "AND expiry_time < ?")) {
-                    stmt.setString(1, AppleProducts.YEARLY);
-                    stmt.setString(2, AppleStates.ACTIVE);
-                    stmt.setTimestamp(3, ts(expiredBeforeMs));
+                        "SELECT " + COLUMNS + " FROM dsg_subscribers_apple WHERE product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND state = ? AND expiry_time < ?")) {
+                    int i = setStrings(stmt, 1, tiers);
+                    stmt.setString(i++, AppleStates.ACTIVE);
+                    stmt.setTimestamp(i, ts(expiredBeforeMs));
                     return readRows(stmt);
                 }
             }
