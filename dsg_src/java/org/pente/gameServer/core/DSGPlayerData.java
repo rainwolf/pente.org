@@ -65,6 +65,9 @@ public interface DSGPlayerData extends Cloneable, java.io.Serializable {
 
     public Date getSubscriptionExpiration();
 
+    /** The earliest end among the paid rows that count now, null without one. */
+    public Date getNextLevelChange();
+
     public void setShowAds(boolean showAds);
 
     public void setUnlimitedTBGames(boolean unlimitedTBGames);
@@ -74,6 +77,8 @@ public interface DSGPlayerData extends Cloneable, java.io.Serializable {
     public void setDatabaseAccess(boolean databaseAccess);
 
     public void setSubscriptionExpiration(Date expirationDate);
+
+    public void setNextLevelChange(Date nextLevelChange);
 
     public boolean showAds();
 

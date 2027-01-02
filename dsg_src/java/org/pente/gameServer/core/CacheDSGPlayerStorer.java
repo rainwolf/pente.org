@@ -80,7 +80,7 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 new CheckiOSSubscribersRunnable(), 10000, 6L * 3600 * 1000);
         checkSubscribersTimer = new Timer();
         checkSubscribersTimer.scheduleAtFixedRate(
-                new CheckSubscriptionsRunnable(), 1000000, 24L * 3600 * 1000);
+                new CheckSubscriptionsRunnable(), 1000000, 3600L * 1000);
     }
 
     public void destroy() {
@@ -687,20 +687,24 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
 
         public void run() {
             try {
-                List<String> cachedSubscribers = new ArrayList<String>();
+                List<Long> pids;
+                synchronized (CacheDSGPlayerStorer.this) {
+                    pids = new ArrayList<Long>(nameToPIDCache.values());
+                }
                 Date now = new Date();
-                for (Long pid : nameToPIDCache.values()) {
-                    DSGPlayerData playerData = loadPlayer(pid);
-                    Date checkDate = playerData.getSubscriptionExpiration();
-                    if (checkDate != null && checkDate.before(now)) {
-                        cachedSubscribers.add(playerData.getName());
+                for (Long pid : pids) {
+                    try {
+                        DSGPlayerData playerData = loadPlayer(pid);
+                        if (playerData != null && MySQLDSGPlayerStorer.levelIsStale(playerData, now)) {
+                            refreshPlayer(playerData.getName());
+                        }
+                    } catch (Exception e) {
+                        log4j.error("CheckSubscriptionsRunnable: player " + pid, e);
                     }
                 }
-                for (String playerName : cachedSubscribers) {
-                    refreshPlayer(playerName);
-                }
-            } catch (DSGPlayerStoreException e) {
-                log4j.info("CheckSubscriptionsRunnable: Something went wrong: " + e);
+            } catch (Throwable t) {
+                // never let an exception kill the Timer thread
+                log4j.error("CheckSubscriptionsRunnable: Something went wrong", t);
             }
         }
     }
