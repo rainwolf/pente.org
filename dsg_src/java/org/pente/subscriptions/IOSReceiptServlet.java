@@ -149,6 +149,26 @@ public class IOSReceiptServlet extends HttpServlet {
     }
 
     /**
+     * the 1YRNOADSORLIMITS entry with the latest expires_date_ms, without is_upgraded "true" and without
+     * cancellation_date; or null. Apple refunded the rest of an upgraded year, so its end is not the player's.
+     */
+    public static JSONObject latestUsableYearly(JSONArray entries) {
+        JSONObject latest = null;
+        for (int i = 0; entries != null && i < entries.length(); i++) {
+            JSONObject jsn = entries.optJSONObject(i);
+            if (jsn == null || !"1YRNOADSORLIMITS".equals(jsn.optString("product_id", null))
+                    || "true".equals(jsn.optString("is_upgraded", null)) || !jsn.isNull("cancellation_date")
+                    || jsn.optLong("expires_date_ms") <= 0) {
+                continue;
+            }
+            if (latest == null || jsn.optLong("expires_date_ms") > latest.optLong("expires_date_ms")) {
+                latest = jsn;
+            }
+        }
+        return latest;
+    }
+
+    /**
      * Reply when the receipt could not be checked right now (Apple/network/config
      * trouble). Contains neither "success" nor "invalid receipt", so shipped
      * clients keep their pending receipt and POST it again on next launch.
@@ -615,53 +635,17 @@ public class IOSReceiptServlet extends HttpServlet {
 
     private ReceiptInfo getStartDate(JSONObject json) {
         try {
-            long start_ms = 0;
-            String transactionId = null;
-            String originalTransactionId = null;
-
-            JSONObject tmpJSON = json.getJSONObject("receipt");
-            JSONArray jsonArray = tmpJSON.getJSONArray("in_app");
-            for (int i = 0; i < jsonArray.length(); i++) {
-                JSONObject jsn = jsonArray.getJSONObject(i);
-                if ("1YRNOADSORLIMITS".equals(jsn.getString("product_id"))) {
-                    long tmp_start_ms = jsn.getLong("purchase_date_ms");
-                    if (tmp_start_ms > start_ms) {
-                        start_ms = tmp_start_ms;
-                        transactionId = jsn.getString("original_transaction_id");
-                        originalTransactionId = transactionId;
-                    }
-                }
-            }
-
-            if (json.has("latest_receipt_info")) {
-                jsonArray = json.getJSONArray("latest_receipt_info");
-            } else if (json.has("latest_expired_receipt_info")) {
-                jsonArray = json.getJSONArray("latest_expired_receipt_info");
-            } else {
+            JSONObject latest = latestUsableYearly(json.has("latest_receipt_info")
+                    ? json.optJSONArray("latest_receipt_info") : json.optJSONArray("latest_expired_receipt_info"));
+            if (latest == null) {
                 log4j.info("IOSReceiptServlet: getStartDate: Returned data: " + json.toString());
                 return null;
             }
-
-            start_ms = 0;
-            for (int i = 0; i < jsonArray.length(); i++) {
-                JSONObject jsn = jsonArray.getJSONObject(i);
-                if ("1YRNOADSORLIMITS".equals(jsn.getString("product_id"))) {
-                    long tmp_start_ms = jsn.getLong("expires_date_ms") - (364L * 24 * 3600 * 1000);
-                    if (tmp_start_ms > start_ms) {
-                        transactionId = jsn.getString("transaction_id");
-                        originalTransactionId = jsn.optString("original_transaction_id", null);
-                        start_ms = tmp_start_ms;
-                    }
-                }
-            }
-            if (transactionId != null) {
-                Set<String> chainTransactionIds = chainTransactionIds(json);
-                chainTransactionIds.add(transactionId);
-                return new ReceiptInfo(start_ms, transactionId, originalTransactionId, chainTransactionIds);
-            } else {
-                log4j.info("IOSReceiptServlet: getStartDate: Returned data: " + json.toString());
-                return null;
-            }
+            String transactionId = latest.getString("transaction_id");
+            Set<String> chainTransactionIds = chainTransactionIds(json);
+            chainTransactionIds.add(transactionId);
+            return new ReceiptInfo(latest.getLong("expires_date_ms") - PAYMENTDATE_OFFSET_MS, transactionId,
+                    latest.optString("original_transaction_id", null), chainTransactionIds);
         } catch (JSONException e) {
             e.printStackTrace();
         }

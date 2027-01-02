@@ -504,7 +504,9 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
             }
         }
 
+        /** @return true when transactionId, startDate and chainTransactionIds are those of a usable year in this receipt */
         private boolean checkReceipt(String receiptDataStr, String sharedSecret, boolean production) {
+            transactionId = null;
             // sandbox URL
             try {
                 String SANDBOX_URL = "https://sandbox.itunes.apple.com/verifyReceipt";
@@ -542,7 +544,7 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 switch (status) {
                     case 0:
                         getStartDate(json);
-                        return true;
+                        return transactionId != null;
                     case 21000:
                         log4j.info("CheckiOSSubscribersRunnable: " + status + ": App store could not read");
                         return false;
@@ -586,49 +588,15 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
         }
 
         private void getStartDate(JSONObject json) {
-            chainTransactionIds = IOSReceiptServlet.chainTransactionIds(json);
-            try {
-                long start_ms = 0;
-
-                JSONObject tmpJSON = json.getJSONObject("receipt");
-                JSONArray jsonArray = tmpJSON.getJSONArray("in_app");
-                for (int i = 0; i < jsonArray.length(); i++) {
-                    JSONObject jsn = jsonArray.getJSONObject(i);
-                    if ("1YRNOADSORLIMITS".equals(jsn.getString("product_id"))) {
-                        transactionId = jsn.getString("original_transaction_id");
-                        break;
-                    }
-                }
-                start_ms = tmpJSON.getLong("original_purchase_date_ms");
-                startDate = new Date();
-                startDate.setTime(start_ms);
-
-                if (json.has("latest_receipt_info")) {
-                    jsonArray = json.getJSONArray("latest_receipt_info");
-                } else if (json.has("latest_expired_receipt_info")) {
-                    jsonArray = json.getJSONArray("latest_expired_receipt_info");
-                } else {
-                    return;
-                }
-
-
-                for (int i = 0; i < jsonArray.length(); i++) {
-                    JSONObject jsn = jsonArray.getJSONObject(i);
-                    if ("1YRNOADSORLIMITS".equals(jsn.getString("product_id"))) {
-                        if (jsn.getLong("expires_date_ms") - (364L * 24 * 3600 * 1000) > start_ms) {
-                            transactionId = jsn.getString("transaction_id");
-                            start_ms = jsn.getLong("expires_date_ms") - (364L * 24 * 3600 * 1000);
-                        }
-                    }
-                }
-                startDate.setTime(start_ms);
-                if (transactionId != null) {
-                    chainTransactionIds.add(transactionId);
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
+            JSONObject latest = IOSReceiptServlet.latestUsableYearly(json.has("latest_receipt_info")
+                    ? json.optJSONArray("latest_receipt_info") : json.optJSONArray("latest_expired_receipt_info"));
+            if (latest == null) {
+                return;
             }
-
+            startDate = new Date(latest.getLong("expires_date_ms") - IOSReceiptServlet.PAYMENTDATE_OFFSET_MS);
+            transactionId = latest.getString("transaction_id");
+            chainTransactionIds = IOSReceiptServlet.chainTransactionIds(json);
+            chainTransactionIds.add(transactionId);
         }
     }
 
