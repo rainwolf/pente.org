@@ -262,6 +262,14 @@ public class AppleSubscriptionSyncTest extends AppleServiceTestCase {
         assertEquals("stamped once", 1, api.stamped.size());
     }
 
+    public void testNoTokenResolvesThroughAPatronTransactionOfTheChain() throws Exception {
+        subscribers.insert(new SubscriberRow(PID, "2000000100000002", PlayProducts.YEARLY_LEVEL, now - 300 * DAY));
+        api.histories.put(OTID, Arrays.asList(patron("2000000100000002", null, now - DAY)));
+        status(1, yearly("2000000100000003", null, now + 300 * DAY), null);
+        assertEquals(PlayClassification.RENEWAL, sync());
+        assertEquals(PID, row("2000000100000003").pid);
+    }
+
     public void testStampFailureIsRetriedAtTheNextSync() throws Exception {
         status(1, yearly(OTID, null, now + 300 * DAY), null);
         api.failStamps = 1;

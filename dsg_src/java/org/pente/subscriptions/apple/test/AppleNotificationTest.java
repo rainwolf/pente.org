@@ -51,7 +51,8 @@ public class AppleNotificationTest extends AppleServiceTestCase {
         AppleTransaction year = yearly(OTID, Long.valueOf(PID), now + 300 * DAY);
         status(1, year, null);
         String[] types = {"SUBSCRIBED", "DID_RENEW", "EXPIRED", "DID_FAIL_TO_RENEW", "GRACE_PERIOD_EXPIRED",
-                "DID_CHANGE_RENEWAL_STATUS", "PRICE_INCREASE", "RENEWAL_EXTENDED", "OFFER_REDEEMED"};
+                "DID_CHANGE_RENEWAL_STATUS", "DID_CHANGE_RENEWAL_PREF", "PRICE_INCREASE", "RENEWAL_EXTENDED",
+                "OFFER_REDEEMED"};
         for (int i = 0; i < types.length; i++) {
             assertEquals(types[i], 200, handler.handle(body("u" + i, types[i], year)));
         }

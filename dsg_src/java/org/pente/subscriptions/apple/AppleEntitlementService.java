@@ -16,6 +16,7 @@ import org.pente.subscriptions.play.PlayerGateway;
 import org.pente.subscriptions.play.SubscriberRow;
 import org.pente.subscriptions.play.SubscriberRule;
 import org.pente.subscriptions.play.SubscriberStore;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
  * App Store entitlement logic shared by AppStorePurchaseServlet, AppStoreNotificationServlet and the
@@ -194,13 +195,13 @@ public class AppleEntitlementService {
 
     /**
      * pids, never the tombstone pid 0, owning dsg_subscribers rows for any transaction of this subscription chain:
-     * Get Transaction History V2 filtered to 1YRNOADSORLIMITS, the entries with this originalTransactionId, plus
+     * Get Transaction History V2 filtered to every tier, the entries with this originalTransactionId, plus
      * the originalTransactionId itself, as the legacy verifyReceipt path records them.
      */
     Set<Long> chainOwners(AppleEnvironment env, String originalTransactionId) throws AppleApiException, PlayStoreException {
         Set<String> ids = new LinkedHashSet<String>();
         ids.add(originalTransactionId);
-        for (AppleTransaction t : api.transactionHistory(env, originalTransactionId, AppleProducts.YEARLY)) {
+        for (AppleTransaction t : api.transactionHistory(env, originalTransactionId, SubscriptionTier.appleProductIds())) {
             if (originalTransactionId.equals(t.originalTransactionId)) {
                 ids.add(t.transactionId);
             }

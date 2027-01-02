@@ -13,6 +13,7 @@ import junit.framework.TestCase;
 
 import com.apple.itunes.storekit.client.APIError;
 import com.apple.itunes.storekit.client.APIException;
+import com.apple.itunes.storekit.model.AutoRenewStatus;
 import com.apple.itunes.storekit.model.Environment;
 import com.apple.itunes.storekit.model.InAppOwnershipType;
 import com.apple.itunes.storekit.model.JWSRenewalInfoDecodedPayload;
@@ -72,6 +73,34 @@ public class AppStoreMappingTest extends TestCase {
         assertEquals("2000000100000001", r.originalTransactionId);
         assertEquals(Long.valueOf(3000L), r.gracePeriodExpiresDateMs);
         assertNull(r.appAccountToken);
+    }
+
+    public void testUpgradeAndRenewalFacts() {
+        assertTrue(AppStoreVerifier.toTransaction(new JWSTransactionDecodedPayload()
+                .environment(Environment.PRODUCTION).isUpgraded(Boolean.TRUE)).upgraded);
+        assertTrue(!AppStoreVerifier.toTransaction(new JWSTransactionDecodedPayload()
+                .environment(Environment.PRODUCTION)).upgraded);
+        AppleRenewal r = AppStoreVerifier.toRenewal(new JWSRenewalInfoDecodedPayload()
+                .autoRenewProductId("1YRNOADSORLIMITS").autoRenewStatus(AutoRenewStatus.ON));
+        assertEquals("1YRNOADSORLIMITS", r.autoRenewProductId);
+        assertEquals(Boolean.TRUE, r.willRenew);
+        assertEquals(Boolean.FALSE, AppStoreVerifier.toRenewal(new JWSRenewalInfoDecodedPayload()
+                .autoRenewStatus(AutoRenewStatus.OFF)).willRenew);
+        assertNull(AppStoreVerifier.toRenewal(new JWSRenewalInfoDecodedPayload()).willRenew);
+        JWSRenewalInfoDecodedPayload unknown = new JWSRenewalInfoDecodedPayload();
+        unknown.setRawAutoRenewStatus(Integer.valueOf(7));
+        assertNull("an unknown status", AppStoreVerifier.toRenewal(unknown).willRenew);
+    }
+
+    public void testCopiesKeepTheUpgradeAndRenewalFacts() {
+        AppleTransaction t = new AppleTransaction();
+        t.upgraded = true;
+        assertTrue(t.copy().upgraded);
+        AppleRenewal r = new AppleRenewal();
+        r.autoRenewProductId = "tier2_yearly";
+        r.willRenew = Boolean.FALSE;
+        assertEquals("tier2_yearly", r.copy().autoRenewProductId);
+        assertEquals(Boolean.FALSE, r.copy().willRenew);
     }
 
     public void testApiFailuresThatAreRetryable() {

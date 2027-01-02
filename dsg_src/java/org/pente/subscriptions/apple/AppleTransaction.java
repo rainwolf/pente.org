@@ -23,6 +23,9 @@ public class AppleTransaction {
     /** inAppOwnershipType FAMILY_SHARED: never granted (spec §3) */
     public boolean familyShared;
 
+    /** isUpgraded: a move to a higher tier replaced this transaction before it expired */
+    public boolean upgraded;
+
     public AppleTransaction copy() {
         AppleTransaction t = new AppleTransaction();
         t.transactionId = transactionId;
@@ -34,6 +37,7 @@ public class AppleTransaction {
         t.revocationDateMs = revocationDateMs;
         t.appAccountToken = appAccountToken;
         t.familyShared = familyShared;
+        t.upgraded = upgraded;
         return t;
     }
 }

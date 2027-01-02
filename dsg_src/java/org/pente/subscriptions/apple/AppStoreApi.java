@@ -141,11 +141,11 @@ public class AppStoreApi implements AppleApi {
         }
     }
 
-    public List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId, String productId)
+    public List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId, List<String> productIds)
             throws AppleApiException {
         try {
             TransactionHistoryRequest request = new TransactionHistoryRequest()
-                    .productIds(Collections.singletonList(productId))
+                    .productIds(productIds)
                     .sort(TransactionHistoryRequest.Order.ASCENDING);
             Map<String, AppleTransaction> byId = new LinkedHashMap<String, AppleTransaction>();
             String revision = null;

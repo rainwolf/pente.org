@@ -28,7 +28,7 @@ public class UnconfiguredAppleApi implements AppleApi {
         throw unavailable();
     }
 
-    public List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId, String productId)
+    public List<AppleTransaction> transactionHistory(AppleEnvironment env, String anyTransactionId, List<String> productIds)
             throws AppleApiException {
         throw unavailable();
     }

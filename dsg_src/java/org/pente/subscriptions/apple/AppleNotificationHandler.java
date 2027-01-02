@@ -24,7 +24,8 @@ public class AppleNotificationHandler {
     /** synced through syncSubscription(originalTransactionId) */
     static final Set<String> SUBSCRIPTION_TYPES = new HashSet<String>(Arrays.asList(
             "SUBSCRIBED", "DID_RENEW", "EXPIRED", "DID_FAIL_TO_RENEW", "GRACE_PERIOD_EXPIRED",
-            "DID_CHANGE_RENEWAL_STATUS", "PRICE_INCREASE", "RENEWAL_EXTENDED", "OFFER_REDEEMED"));
+            "DID_CHANGE_RENEWAL_STATUS", "DID_CHANGE_RENEWAL_PREF", "PRICE_INCREASE", "RENEWAL_EXTENDED",
+            "OFFER_REDEEMED"));
     /** refreshRefundState(transactionId) */
     static final Set<String> REFUND_TYPES = new HashSet<String>(Arrays.asList("REFUND", "REVOKE", "REFUND_REVERSED"));
 
