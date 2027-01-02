@@ -472,6 +472,7 @@
             <classpath refid="test-classpath"/>
             <sysproperty key="playDbUrl" value="${playDbUrl}"/>
             <sysproperty key="playMigration" value="${basedir}/dsg_src/sql/2026-10-11-google-play-billing.sql"/>
+            <sysproperty key="tiersMigration" value="${basedir}/dsg_src/sql/2027-01-02-subscription-tiers.sql"/>
             <arg value="org.pente.subscriptions.play.test.MySQLPlayStoreIT"/>
         </java>
     </target>
@@ -576,6 +577,7 @@
             <classpath refid="test-classpath"/>
             <sysproperty key="appleDbUrl" value="${appleDbUrl}"/>
             <sysproperty key="appleMigration" value="${basedir}/dsg_src/sql/2026-10-15-app-store-server.sql"/>
+            <sysproperty key="tiersMigration" value="${basedir}/dsg_src/sql/2027-01-02-subscription-tiers.sql"/>
             <arg value="org.pente.subscriptions.apple.test.MySQLAppleStoreIT"/>
         </java>
     </target>

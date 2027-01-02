@@ -14,7 +14,8 @@ import org.pente.database.DBHandler;
 
 /**
  * JDBC storage for Google Play purchases: dsg_subscribers_android and the dsg_subscribers rows they
- * grant (migration dsg_src/sql/2026-10-11-google-play-billing.sql). Every timestamp comes from the
+ * grant (migration dsg_src/sql/2026-10-11-google-play-billing.sql
+ * and 2027-01-02-subscription-tiers.sql). Every timestamp comes from the
  * JVM clock, never from SQL NOW(), so it compares consistently with getSubscriberData.
  */
 public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
@@ -24,7 +25,8 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
     private static final long DAY = PlayProducts.DAY_MS;
 
     private static final String COLUMNS = "purchase_token_hash, purchase_token, pid, product_id, "
-            + "latest_successful_order_id, linked_purchase_token_hash, expiry_time, state, acknowledged, created, updated";
+            + "latest_successful_order_id, linked_purchase_token_hash, expiry_time, state, acknowledged, created, updated, "
+            + "renewal_product_id, will_renew";
 
     private final DBHandler dbHandler;
 
@@ -76,6 +78,9 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
         r.acknowledged = rs.getInt("acknowledged") != 0;
         r.createdMs = rs.getTimestamp("created").getTime();
         r.updatedMs = rs.getTimestamp("updated").getTime();
+        r.renewalProductId = rs.getString("renewal_product_id");
+        boolean willRenew = rs.getInt("will_renew") != 0;
+        r.willRenew = rs.wasNull() ? null : Boolean.valueOf(willRenew);
         return r;
     }
 
@@ -97,6 +102,23 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
         }
     }
 
+    private static void setRenewal(PreparedStatement stmt, int index, AndroidPurchaseRow row) throws SQLException {
+        stmt.setString(index, row.renewalProductId);
+        if (row.willRenew == null) {
+            stmt.setNull(index + 1, Types.TINYINT);
+        } else {
+            stmt.setInt(index + 1, row.willRenew.booleanValue() ? 1 : 0);
+        }
+    }
+
+    /** sets strings from index on and returns the next free index */
+    private static int setStrings(PreparedStatement stmt, int index, List<String> values) throws SQLException {
+        for (String value : values) {
+            stmt.setString(index++, value);
+        }
+        return index;
+    }
+
     // ---------------------------------------------------------------- dsg_subscribers_android
 
     public AndroidPurchaseRow find(final String tokenHash) throws PlayStoreException {
@@ -116,7 +138,7 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
         withConnection("upsert android subscription", new Work<Void>() {
             public Void run(Connection con) throws SQLException {
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "INSERT INTO dsg_subscribers_android (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                        "INSERT INTO dsg_subscribers_android (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                                 + "ON DUPLICATE KEY UPDATE purchase_token = VALUES(purchase_token), "
                                 + "product_id = VALUES(product_id), "
                                 + "latest_successful_order_id = COALESCE(VALUES(latest_successful_order_id), latest_successful_order_id), "
@@ -124,7 +146,9 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
                                 + "expiry_time = COALESCE(VALUES(expiry_time), expiry_time), "
                                 + "state = VALUES(state), "
                                 + "acknowledged = GREATEST(acknowledged, VALUES(acknowledged)), "
-                                + "updated = VALUES(updated)")) {
+                                + "updated = VALUES(updated), "
+                                + "renewal_product_id = VALUES(renewal_product_id), "
+                                + "will_renew = VALUES(will_renew)")) {
                     Timestamp now = now();
                     stmt.setString(1, row.tokenHash);
                     stmt.setString(2, row.purchaseToken);
@@ -137,6 +161,7 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
                     stmt.setInt(9, row.acknowledged ? 1 : 0);
                     stmt.setTimestamp(10, now);
                     stmt.setTimestamp(11, now);
+                    setRenewal(stmt, 12, row);
                     stmt.executeUpdate();
                 }
                 return null;
@@ -148,7 +173,7 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
         withConnection("insert android product", new Work<Void>() {
             public Void run(Connection con) throws SQLException {
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "INSERT INTO dsg_subscribers_android (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                        "INSERT INTO dsg_subscribers_android (" + COLUMNS + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                                 + "ON DUPLICATE KEY UPDATE purchase_token_hash = purchase_token_hash")) {
                     Timestamp now = now();
                     stmt.setString(1, row.tokenHash);
@@ -162,6 +187,7 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
                     stmt.setInt(9, row.acknowledged ? 1 : 0);
                     stmt.setTimestamp(10, now);
                     stmt.setTimestamp(11, now);
+                    setRenewal(stmt, 12, row);
                     stmt.executeUpdate();
                 }
                 return null;
@@ -213,12 +239,14 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
     public boolean hasAutoRenewingSubscription(final long pid) throws PlayStoreException {
         return withConnection("check auto-renewing subscription", new Work<Boolean>() {
             public Boolean run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.playProductIds();
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT 1 FROM dsg_subscribers_android WHERE pid = ? AND product_id = ? AND state IN (?, ?) LIMIT 1")) {
+                        "SELECT 1 FROM dsg_subscribers_android WHERE pid = ? AND product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND state IN (?, ?) LIMIT 1")) {
                     stmt.setLong(1, pid);
-                    stmt.setString(2, PlayProducts.YEARLY);
-                    stmt.setString(3, PlayStates.ACTIVE);
-                    stmt.setString(4, PlayStates.IN_GRACE_PERIOD);
+                    int i = setStrings(stmt, 2, tiers);
+                    stmt.setString(i++, PlayStates.ACTIVE);
+                    stmt.setString(i, PlayStates.IN_GRACE_PERIOD);
                     try (ResultSet rs = stmt.executeQuery()) {
                         return Boolean.valueOf(rs.next());
                     }
@@ -227,22 +255,63 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
         }).booleanValue();
     }
 
+    public List<AndroidPurchaseRow> liveSubscriptions(final long pid, final long nowMs) throws PlayStoreException {
+        return withConnection("list live subscriptions", new Work<List<AndroidPurchaseRow>>() {
+            public List<AndroidPurchaseRow> run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.playProductIds();
+                try (PreparedStatement stmt = con.prepareStatement(
+                        "SELECT " + COLUMNS + " FROM dsg_subscribers_android WHERE pid = ? AND product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND ("
+                                + "(state IN (?, ?, ?) AND expiry_time > ?) "
+                                + "OR (state = ? AND expiry_time > ?) "
+                                + "OR (state = ? AND expiry_time > ?)) "
+                                + "ORDER BY created DESC, expiry_time DESC")) {
+                    stmt.setLong(1, pid);
+                    int i = setStrings(stmt, 2, tiers);
+                    stmt.setString(i++, PlayStates.ACTIVE);
+                    stmt.setString(i++, PlayStates.IN_GRACE_PERIOD);
+                    stmt.setString(i++, PlayStates.ON_HOLD);
+                    stmt.setTimestamp(i++, ts(nowMs - 60 * DAY));
+                    stmt.setString(i++, PlayStates.PAUSED);
+                    // Google allows a pause of up to 3 months
+                    stmt.setTimestamp(i++, ts(nowMs - 100 * DAY));
+                    stmt.setString(i++, PlayStates.CANCELED);
+                    stmt.setTimestamp(i, ts(nowMs));
+                    return readRows(stmt);
+                }
+            }
+        });
+    }
+
     public List<AndroidPurchaseRow> subscriptionsToPoll(final long nowMs) throws PlayStoreException {
         return withConnection("list subscriptions to poll", new Work<List<AndroidPurchaseRow>>() {
             public List<AndroidPurchaseRow> run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.playProductIds();
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT " + COLUMNS + " FROM dsg_subscribers_android WHERE product_id = ? AND ("
-                                + "(state NOT IN (?, ?, ?) AND expiry_time BETWEEN ? AND ?) "
+                        "SELECT " + COLUMNS + " FROM dsg_subscribers_android WHERE product_id IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND ("
+                                + "(state NOT IN (?, ?, ?) AND expiry_time <= ? "
+                                + "AND expiry_time >= CASE WHEN state = ? THEN ? ELSE ? END) "
+                                + "OR (will_renew IS NULL AND expiry_time > ? AND state IN (?, ?, ?, ?, ?)) "
                                 + "OR (acknowledged = 0 AND state IN (?, ?, ?)))")) {
-                    stmt.setString(1, PlayProducts.YEARLY);
-                    stmt.setString(2, PlayStates.EXPIRED);
-                    stmt.setString(3, PlayStates.REVOKED);
-                    stmt.setString(4, PlayStates.SUPERSEDED);
-                    stmt.setTimestamp(5, ts(nowMs - 60 * DAY));
-                    stmt.setTimestamp(6, ts(nowMs + 2 * DAY));
-                    stmt.setString(7, PlayStates.ACTIVE);
-                    stmt.setString(8, PlayStates.IN_GRACE_PERIOD);
-                    stmt.setString(9, PlayStates.CANCELED);
+                    int i = setStrings(stmt, 1, tiers);
+                    stmt.setString(i++, PlayStates.EXPIRED);
+                    stmt.setString(i++, PlayStates.REVOKED);
+                    stmt.setString(i++, PlayStates.SUPERSEDED);
+                    stmt.setTimestamp(i++, ts(nowMs + 2 * DAY));
+                    stmt.setString(i++, PlayStates.PAUSED);
+                    stmt.setTimestamp(i++, ts(nowMs - 100 * DAY));
+                    stmt.setTimestamp(i++, ts(nowMs - 60 * DAY));
+                    // rows synced before will_renew existed: read once so it gets an answer
+                    stmt.setTimestamp(i++, ts(nowMs - 60 * DAY));
+                    stmt.setString(i++, PlayStates.ACTIVE);
+                    stmt.setString(i++, PlayStates.IN_GRACE_PERIOD);
+                    stmt.setString(i++, PlayStates.CANCELED);
+                    stmt.setString(i++, PlayStates.ON_HOLD);
+                    stmt.setString(i++, PlayStates.PAUSED);
+                    stmt.setString(i++, PlayStates.ACTIVE);
+                    stmt.setString(i++, PlayStates.IN_GRACE_PERIOD);
+                    stmt.setString(i, PlayStates.CANCELED);
                     return readRows(stmt);
                 }
             }
@@ -252,13 +321,14 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
     public List<AndroidPurchaseRow> productsToPoll(final long nowMs) throws PlayStoreException {
         return withConnection("list products to poll", new Work<List<AndroidPurchaseRow>>() {
             public List<AndroidPurchaseRow> run(Connection con) throws SQLException {
+                List<String> tiers = SubscriptionTier.playProductIds();
                 try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT " + COLUMNS + " FROM dsg_subscribers_android "
-                                + "WHERE product_id <> ? AND state IN (?, ?) AND created > ?")) {
-                    stmt.setString(1, PlayProducts.YEARLY);
-                    stmt.setString(2, PlayStates.PURCHASED);
-                    stmt.setString(3, PlayStates.GRANTED);
-                    stmt.setTimestamp(4, ts(nowMs - 3 * DAY));
+                        "SELECT " + COLUMNS + " FROM dsg_subscribers_android WHERE product_id NOT IN ("
+                                + SubscriptionTier.marks(tiers.size()) + ") AND state IN (?, ?) AND created > ?")) {
+                    int i = setStrings(stmt, 1, tiers);
+                    stmt.setString(i++, PlayStates.PURCHASED);
+                    stmt.setString(i++, PlayStates.GRANTED);
+                    stmt.setTimestamp(i, ts(nowMs - 3 * DAY));
                     return readRows(stmt);
                 }
             }

@@ -17,6 +17,10 @@ public class AndroidPurchaseRow {
     public boolean acknowledged;
     public long createdMs;
     public long updatedMs;
+    /** the product it renews as, only when that differs from productId */
+    public String renewalProductId;
+    /** null = unknown */
+    public Boolean willRenew;
 
     public AndroidPurchaseRow copy() {
         AndroidPurchaseRow r = new AndroidPurchaseRow();
@@ -31,6 +35,8 @@ public class AndroidPurchaseRow {
         r.acknowledged = acknowledged;
         r.createdMs = createdMs;
         r.updatedMs = updatedMs;
+        r.renewalProductId = renewalProductId;
+        r.willRenew = willRenew;
         return r;
     }
 }

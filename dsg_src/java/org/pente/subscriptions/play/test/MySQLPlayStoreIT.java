@@ -7,6 +7,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import junit.framework.TestCase;
@@ -21,7 +23,7 @@ import org.pente.subscriptions.play.SubscriberRow;
 /**
  * MySQLPlayStore against a real, throwaway MariaDB: the migration applies on top of the legacy
  * dsg_subscribers table, and the SQL has the same semantics as the fakes (PlayFakesTest).
- * Needs -DplayDbUrl=jdbc:mariadb://127.0.0.1:PORT/DB?user=root and -DplayMigration=path/to/migration.sql;
+ * Needs -DplayDbUrl=jdbc:mariadb://127.0.0.1:PORT/DB?user=root and -DplayMigration / -DtiersMigration=path/to/migration.sql;
  * run through "ant test-play-billing-db". Never point it at a real database: it drops both tables.
  */
 public class MySQLPlayStoreIT extends TestCase {
@@ -66,7 +68,15 @@ public class MySQLPlayStoreIT extends TestCase {
                 + "paymentdate datetime NOT NULL, transactionid char(19) NOT NULL, amount double NOT NULL DEFAULT 0, "
                 + "verified tinyint(1) NOT NULL DEFAULT 0, PRIMARY KEY (transactionid), KEY pid (pid), "
                 + "KEY paymentdate (paymentdate)) ENGINE=MyISAM DEFAULT CHARSET=latin1");
-        String migration = new String(Files.readAllBytes(Paths.get(System.getProperty("playMigration"))), StandardCharsets.UTF_8);
+        applyMigration(System.getProperty("playMigration"), null);
+        // the Apple table of the tiers migration does not exist here
+        applyMigration(System.getProperty("tiersMigration"), "dsg_subscribers_android");
+        store = new MySQLPlayStore(db);
+    }
+
+    /** runs the file's statements; with onlyTable, only those that name it */
+    private void applyMigration(String path, String onlyTable) throws Exception {
+        String migration = new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
         StringBuilder statement = new StringBuilder();
         for (String line : migration.split("\n")) {
             if (line.trim().startsWith("--")) {
@@ -74,11 +84,12 @@ public class MySQLPlayStoreIT extends TestCase {
             }
             statement.append(line).append('\n');
             if (line.trim().endsWith(";")) {
-                exec(statement.toString().trim().replaceAll(";$", ""));
+                if (onlyTable == null || statement.indexOf(onlyTable) >= 0) {
+                    exec(statement.toString().trim().replaceAll(";$", ""));
+                }
                 statement.setLength(0);
             }
         }
-        store = new MySQLPlayStore(db);
     }
 
     protected void tearDown() throws Exception {
@@ -96,6 +107,7 @@ public class MySQLPlayStoreIT extends TestCase {
         r.expiryTimeMs = expiry;
         r.state = state;
         r.acknowledged = acked;
+        r.willRenew = Boolean.TRUE;
         return r;
     }
 
@@ -226,5 +238,52 @@ public class MySQLPlayStoreIT extends TestCase {
 
         assertTrue(store.hasAutoRenewingSubscription(1L));
         assertTrue(!store.hasAutoRenewingSubscription(2L));
+    }
+
+    public void testPatronRowsAreSeenByEveryQuery() throws Exception {
+        long now = System.currentTimeMillis();
+        AndroidPurchaseRow p = sub("p", 1L, PlayStates.ACTIVE, Long.valueOf(now + DAY), false);
+        p.productId = "tier2_yearly";
+        p.renewalProductId = "yearly_subscription";
+        store.upsertSubscription(p);
+        assertEquals("yearly_subscription", store.find("p").renewalProductId);
+        assertEquals(Boolean.TRUE, store.find("p").willRenew);
+        assertTrue(store.hasAutoRenewingSubscription(1L));
+        assertEquals(1, store.subscriptionsToPoll(now).size());
+        assertEquals(0, store.productsToPoll(now).size());
+        assertEquals("p", store.liveSubscriptions(1L, now).get(0).tokenHash);
+        p.renewalProductId = null;
+        p.willRenew = null;
+        store.upsertSubscription(p);
+        assertNull(store.find("p").renewalProductId);
+        assertNull(store.find("p").willRenew);
+    }
+
+    public void testUnknownRenewalIsPolledOnceAndLiveStates() throws Exception {
+        long now = System.currentTimeMillis();
+        String[] ids = {"a", "g", "h", "pa", "c", "cOld", "e", "s", "aOld", "hOld", "paOld"};
+        String[] states = {PlayStates.ACTIVE, PlayStates.IN_GRACE_PERIOD, PlayStates.ON_HOLD, PlayStates.PAUSED,
+                PlayStates.CANCELED, PlayStates.CANCELED, PlayStates.EXPIRED, PlayStates.SUPERSEDED, PlayStates.ACTIVE,
+                PlayStates.ON_HOLD, PlayStates.PAUSED};
+        long[] days = {300, 300, -5, -5, 300, -5, 300, 300, -61, -61, -101};
+        for (int i = 0; i < ids.length; i++) {
+            AndroidPurchaseRow r = sub(ids[i], 1L, states[i], Long.valueOf(now + days[i] * DAY), true);
+            r.willRenew = null;
+            store.upsertSubscription(r);
+        }
+        assertEquals("a c g h pa", hashes(store.liveSubscriptions(1L, now)));
+        assertEquals("a c cOld g h pa", hashes(store.subscriptionsToPoll(now)));
+        store.upsertSubscription(sub("a", 1L, PlayStates.ACTIVE, Long.valueOf(now + 300 * DAY), true));
+        assertEquals("c cOld g h pa", hashes(store.subscriptionsToPoll(now)));
+    }
+
+    /** the token hashes, sorted, joined by a blank */
+    private static String hashes(List<AndroidPurchaseRow> rows) {
+        List<String> hashes = new ArrayList<String>();
+        for (AndroidPurchaseRow r : rows) {
+            hashes.add(r.tokenHash);
+        }
+        Collections.sort(hashes);
+        return String.join(" ", hashes);
     }
 }

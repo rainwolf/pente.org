@@ -27,12 +27,16 @@ public interface AndroidPurchaseStore {
     /** rows whose latest_successful_order_id equals orderId */
     List<AndroidPurchaseRow> findByOrderId(String orderId) throws PlayStoreException;
 
-    /** true when pid has a yearly_subscription row in state ACTIVE or IN_GRACE_PERIOD */
+    /** true when pid has a subscription row of any tier in state ACTIVE or IN_GRACE_PERIOD */
     boolean hasAutoRenewingSubscription(long pid) throws PlayStoreException;
 
+    /** pid's subscriptions of any tier that still run or can come back, newest (created, then expiry_time) first */
+    List<AndroidPurchaseRow> liveSubscriptions(long pid, long nowMs) throws PlayStoreException;
+
     /**
-     * yearly_subscription rows the 6-hour poller re-syncs: state not EXPIRED, REVOKED or SUPERSEDED with
-     * expiry_time between now - 60 days and now + 2 days, or acknowledged=0 and state ACTIVE, IN_GRACE_PERIOD
+     * subscription rows of any tier the 6-hour poller re-syncs: state not EXPIRED, REVOKED or SUPERSEDED with
+     * expiry_time between now - 60 days (PAUSED: 100 days) and now + 2 days, or will_renew unknown and expiry_time
+     * after now - 60 days in state ACTIVE, IN_GRACE_PERIOD, CANCELED, ON_HOLD or PAUSED, or acknowledged=0 and state ACTIVE, IN_GRACE_PERIOD
      * or CANCELED (however old the row: a deferred payment can be PENDING for days before it is grantable)
      */
     List<AndroidPurchaseRow> subscriptionsToPoll(long nowMs) throws PlayStoreException;
