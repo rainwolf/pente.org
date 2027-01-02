@@ -161,7 +161,11 @@ public class PlayEntitlementService {
             if (subscribers.insert(new SubscriberRow(pid, orderId, PlayProducts.level(sub.productId), paymentDate))) {
                 recorded = true;
                 result = isRenewal(prior, orderId, linkedHash, pid) ? PlayClassification.RENEWAL : PlayClassification.NEW;
-                players.granted(pid, sub.productId, result);
+                if (isMoveUp(sub.productId, prior, orderId, linkedHash, pid, now)) {
+                    players.movedUp(pid, sub.productId);
+                } else {
+                    players.granted(pid, sub.productId, result);
+                }
             } else {
                 SubscriberRow existing = subscribers.findByTransactionId(orderId);
                 if (existing == null || existing.pid != pid) {
@@ -219,7 +223,7 @@ public class PlayEntitlementService {
 
     private boolean isRenewal(AndroidPurchaseRow prior, String orderId, String linkedHash, long pid)
             throws PlayStoreException {
-        if (prior != null && prior.latestSuccessfulOrderId != null && !prior.latestSuccessfulOrderId.equals(orderId)) {
+        if (hadAnotherOrder(prior, orderId)) {
             return true;
         }
         if (linkedHash != null) {
@@ -227,6 +231,22 @@ public class PlayEntitlementService {
             return linked != null && linked.pid == pid;
         }
         return false;
+    }
+
+    private static boolean hadAnotherOrder(AndroidPurchaseRow prior, String orderId) {
+        return prior != null && prior.latestSuccessfulOrderId != null && !prior.latestSuccessfulOrderId.equals(orderId);
+    }
+
+    /** the first order of a token that replaced this player's running subscription to a lower tier */
+    private boolean isMoveUp(String productId, AndroidPurchaseRow prior, String orderId, String linkedHash, long pid,
+                             long now) throws PlayStoreException {
+        if (linkedHash == null || hadAnotherOrder(prior, orderId)) {
+            return false;
+        }
+        AndroidPurchaseRow linked = purchases.find(linkedHash);
+        return linked != null && linked.pid == pid && PlayProducts.rank(linked.productId) < PlayProducts.rank(productId)
+                && (PlayStates.SUPERSEDED.equals(linked.state)
+                        || (linked.expiryTimeMs != null && linked.expiryTimeMs.longValue() > now));
     }
 
     // ---------------------------------------------------------------- one-time products (§4.5)

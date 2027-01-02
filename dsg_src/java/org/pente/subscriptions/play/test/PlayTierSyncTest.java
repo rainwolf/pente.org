@@ -63,6 +63,40 @@ public class PlayTierSyncTest extends PlayServiceTestCase {
         assertEquals(PlayStates.SUPERSEDED, android("s").state);
     }
 
+    public void testMovingUpSendsItsOwnMessageOnce() throws Exception {
+        moveUp();
+        service.syncSubscription("p", null);
+        assertEquals(Arrays.asList(PID + ":yearly_subscription:NEW", PID + ":tier2_yearly:MOVED_UP"), players.grants);
+    }
+
+    public void testMovingUpIsSeenWhenTheOldTokenAnsweredFirst() throws Exception {
+        subscription("s", PID, PlayStates.ACTIVE, "GPA.1", now + 180 * DAY);
+        service.syncSubscription("s", null);
+        subscription("s", PID, PlayStates.EXPIRED, "GPA.1", now - 1000).replaced = true;
+        service.syncSubscription("s", null);
+        patron("p", PID, PlayStates.ACTIVE, "GPA.2", now + 455 * DAY).linkedPurchaseToken = "s";
+        assertEquals(PlayClassification.RENEWAL, service.syncSubscription("p", null));
+        assertEquals(PID + ":tier2_yearly:MOVED_UP", players.grants.get(1));
+    }
+
+    /** the token keeps naming the Supporter token it replaced, also when Patron renews a year later */
+    public void testThePatronRenewalIsNotAnotherMoveUp() throws Exception {
+        moveUp();
+        now += 455 * DAY;
+        patron("p", PID, PlayStates.ACTIVE, "GPA.3", now + 365 * DAY).linkedPurchaseToken = "s";
+        assertEquals(PlayClassification.RENEWAL, service.syncSubscription("p", null));
+        assertEquals(PID + ":tier2_yearly:RENEWAL", players.grants.get(2));
+    }
+
+    public void testPatronAfterSupporterRanOutIsNotAMoveUp() throws Exception {
+        subscription("s", PID, PlayStates.ACTIVE, "GPA.1", now + 180 * DAY);
+        service.syncSubscription("s", null);
+        now += 181 * DAY;
+        patron("p", PID, PlayStates.ACTIVE, "GPA.2", now + 365 * DAY).linkedPurchaseToken = "s";
+        service.syncSubscription("p", null);
+        assertEquals(PID + ":tier2_yearly:RENEWAL", players.grants.get(1));
+    }
+
     public void testRefundedPatronFallsBackToSupporter() throws Exception {
         moveUp();
         Long supporterEnd = SubscriberRule.impliedExpiryMs(row("GPA.1").level, row("GPA.1").paymentDateMs);
@@ -120,6 +154,9 @@ public class PlayTierSyncTest extends PlayServiceTestCase {
         assertEquals(PlayProducts.YEARLY_LEVEL, row("GPA.3").level);
         now += 3 * DAY;
         assertEquals(PlayProducts.YEARLY_LEVEL, level());
+        for (String grant : players.grants) {
+            assertTrue(grant, !grant.endsWith("MOVED_UP"));
+        }
     }
 
     /** "Stay on Patron" after a planned move down: a third token, and none but the first names the order */

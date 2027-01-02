@@ -5,6 +5,7 @@ import java.util.Date;
 import org.pente.gameServer.core.CacheDSGPlayerStorer;
 import org.pente.gameServer.core.DSGPlayerData;
 import org.pente.gameServer.core.DSGPlayerStoreException;
+import org.pente.gameServer.core.NameEffect;
 import org.pente.gameServer.tourney.TourneyStorer;
 import org.pente.gameServer.tourney.VacationPurchaseRule;
 import org.pente.message.DSGMessage;
@@ -44,9 +45,48 @@ public class DsgPlayGateway implements PlayerGateway {
         this.storeName = storeName;
     }
 
-    /** the admin push sent after every grant, e.g. "Google Play month_pass (new) for rainwolf" */
+    /** the tier either store sells under this id, or null */
+    private static SubscriptionTier tierOf(String productId) {
+        SubscriptionTier tier = SubscriptionTier.ofPlay(productId);
+        return tier != null ? tier : SubscriptionTier.ofApple(productId);
+    }
+
+    /** the tier's title for either store's product id, else the id itself */
+    public static String productName(String productId) {
+        SubscriptionTier tier = tierOf(productId);
+        return tier == null ? productId : tier.title;
+    }
+
+    /** the admin push sent after every grant, e.g. "Google Play Patron (new) for rainwolf" */
     public static String grantAlert(String storeName, String productId, PlayClassification classification, String name) {
-        return storeName + " " + productId + " (" + classification.name().toLowerCase() + ") for " + name;
+        return storeName + " " + productName(productId) + " (" + classification.name().toLowerCase() + ") for " + name;
+    }
+
+    /** the admin push after a move to a higher tier, e.g. "Google Play Patron (moved up) for rainwolf" */
+    public static String movedUpAlert(String storeName, String productId, String name) {
+        return storeName + " " + productName(productId) + " (moved up) for " + name;
+    }
+
+    public static String movedUpSubject(SubscriptionTier tier) {
+        return "You are now a " + tier.title;
+    }
+
+    public static String movedUpBody(SubscriptionTier tier) {
+        return "Hi there,\n\n Thank you for moving up to " + tier.title + ". You keep everything you had"
+                + (bringsNameEffects(tier) ? ", and your name can now be animated:"
+                        + " pick an effect under Supporter Settings in your profile." : ".")
+                + "\n\nHave oodles of fun here at pente.org."
+                + "\n\nPS: if you have any questions, feel free to reply to this message.";
+    }
+
+    /** true for the lowest tier with animated names: whoever moves up from there already had them */
+    private static boolean bringsNameEffects(SubscriptionTier tier) {
+        for (SubscriptionTier lower : SubscriptionTier.values()) {
+            if (lower.rank < tier.rank && NameEffect.isAllowed(lower.level)) {
+                return false;
+            }
+        }
+        return NameEffect.isAllowed(tier.level);
     }
 
     /** whole vacation days in a TBVacation, 0 when there is none */
@@ -90,29 +130,49 @@ public class DsgPlayGateway implements PlayerGateway {
 
     public void granted(long pid, String productId, PlayClassification classification) throws PlayStoreException {
         DSGPlayerData data = load(pid);
-        boolean vacation = PlayProducts.vacationDays(productId) > 0;
+        int vacationDays = PlayProducts.vacationDays(productId);
+        String subject = null;
+        String body = null;
+        if (classification == PlayClassification.NEW) {
+            if (vacationDays > 0) {
+                subject = "Vacation days purchase successful";
+                body = "Hi there,\n\n Thank you for your purchase, " + vacationDays
+                        + " extra turn-based vacation days were added to your account. They do not roll over to next year."
+                        + "\n\nPS: if you have any questions, feel free to reply to this message.";
+            } else {
+                subject = "Subscription purchase successful";
+                body = "Hi there,\n\n Thank you for subscribing to pente.org. Your contribution will help us endure"
+                        + " and flourish for years to come.\n\nHave oodles of fun here at pente.org."
+                        + "\n\nPS: if you have any questions, feel free to reply to this message.";
+            }
+        }
+        applyGrantEffects(data, vacationDays == 0, subject, body);
+        notificationServer.sendAdminNotification(grantAlert(storeName, productId, classification, data.getName()));
+    }
+
+    public void movedUp(long pid, String productId) throws PlayStoreException {
+        DSGPlayerData data = load(pid);
+        SubscriptionTier tier = tierOf(productId);
+        applyGrantEffects(data, true, movedUpSubject(tier), movedUpBody(tier));
+        notificationServer.sendAdminNotification(movedUpAlert(storeName, productId, data.getName()));
+    }
+
+    /** default name colour for a subscriber, the message when there is a subject, refreshPlayer */
+    private void applyGrantEffects(DSGPlayerData data, boolean subscriber, String subject, String body)
+            throws PlayStoreException {
         try {
-            if (!vacation && data.getNameColorRGB() == 0) {
+            if (subscriber && data.getNameColorRGB() == 0) {
                 data.setNameColorRGB(DEFAULT_SUBSCRIBER_COLOR);
                 playerStorer.updatePlayer(data);
             }
             DSGMessage message = null;
-            if (classification == PlayClassification.NEW) {
+            if (subject != null) {
                 message = new DSGMessage();
                 message.setCreationDate(new Date());
                 message.setFromPid(ADMIN_PID);
-                message.setToPid(pid);
-                if (vacation) {
-                    message.setSubject("Vacation days purchase successful");
-                    message.setBody("Hi there,\n\n Thank you for your purchase, " + PlayProducts.vacationDays(productId)
-                            + " extra turn-based vacation days were added to your account. They do not roll over to next year."
-                            + "\n\nPS: if you have any questions, feel free to reply to this message.");
-                } else {
-                    message.setSubject("Subscription purchase successful");
-                    message.setBody("Hi there,\n\n Thank you for subscribing to pente.org. Your contribution will help us endure"
-                            + " and flourish for years to come.\n\nHave oodles of fun here at pente.org."
-                            + "\n\nPS: if you have any questions, feel free to reply to this message.");
-                }
+                message.setToPid(data.getPlayerID());
+                message.setSubject(subject);
+                message.setBody(body);
                 messageStorer.createMessage(message);
             }
             playerStorer.refreshPlayer(data.getName());
@@ -122,7 +182,6 @@ public class DsgPlayGateway implements PlayerGateway {
         } catch (Exception e) {
             throw new PlayStoreException("grant side effects for " + data.getName() + " failed", e);
         }
-        notificationServer.sendAdminNotification(grantAlert(storeName, productId, classification, data.getName()));
     }
 
     public void entitlementChanged(long pid) throws PlayStoreException {

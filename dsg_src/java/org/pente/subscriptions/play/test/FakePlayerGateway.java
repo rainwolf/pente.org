@@ -26,7 +26,7 @@ public class FakePlayerGateway implements PlayerGateway {
     public final Map<Long, Integer> vacationDays = new HashMap<Long, Integer>();
     /** vacationDaysLeft answers, 0 when absent */
     public final Map<Long, Integer> daysLeft = new HashMap<Long, Integer>();
-    /** "pid:productId:CLASSIFICATION" per granted() call */
+    /** "pid:productId:CLASSIFICATION" per granted() call, "pid:productId:MOVED_UP" per movedUp() call */
     public final List<String> grants = new ArrayList<String>();
     public final List<Long> changed = new ArrayList<Long>();
     public final List<String> alerts = new ArrayList<String>();
@@ -75,6 +75,10 @@ public class FakePlayerGateway implements PlayerGateway {
 
     public synchronized void granted(long pid, String productId, PlayClassification classification) {
         grants.add(pid + ":" + productId + ":" + classification.name());
+    }
+
+    public synchronized void movedUp(long pid, String productId) {
+        grants.add(pid + ":" + productId + ":MOVED_UP");
     }
 
     public synchronized void entitlementChanged(long pid) {

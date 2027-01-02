@@ -21,6 +21,9 @@ public interface PlayerGateway {
     /** after a grant: default name colour, thank-you message when NEW, refreshPlayer, admin push */
     void granted(long pid, String productId, PlayClassification classification) throws PlayStoreException;
 
+    /** instead of granted(...) when a player moved to a higher tier: the same effects with their own message */
+    void movedUp(long pid, String productId) throws PlayStoreException;
+
     /** after a deferral, clamp or revoke: refreshPlayer */
     void entitlementChanged(long pid) throws PlayStoreException;
 
