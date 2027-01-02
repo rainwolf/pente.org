@@ -105,6 +105,25 @@ public class PlayTierSyncTest extends PlayServiceTestCase {
         assertEquals(PID + ":tier2_yearly:NEW", players.grants.get(1));
     }
 
+    public void testTwoLiveSubscriptionsAlertOncePerOrder() throws Exception {
+        patron("p", PID, PlayStates.ACTIVE, "GPA.2", now + 365 * DAY);
+        service.syncSubscription("p", null);
+        subscription("s", PID, PlayStates.ACTIVE, "GPA.9", now + 364 * DAY); // no linked token
+        service.syncSubscription("s", null);
+        service.syncSubscription("s", null);
+        assertEquals(1, players.alerts.size());
+        String alert = players.alerts.get(0);
+        assertTrue(alert, alert.contains("pid " + PID) && alert.contains("tier2_yearly")
+                && alert.contains("yearly_subscription"));
+    }
+
+    public void testMovingUpOrACancelledPlanIsNoDoubleSubscription() throws Exception {
+        moveUp();
+        subscription("c", PID, PlayStates.CANCELED, "GPA.7", now + 20 * DAY);
+        service.syncSubscription("c", null);
+        assertEquals(players.alerts.toString(), 0, players.alerts.size());
+    }
+
     public void testRefundedPatronFallsBackToSupporter() throws Exception {
         moveUp();
         Long supporterEnd = SubscriberRule.impliedExpiryMs(row("GPA.1").level, row("GPA.1").paymentDateMs);

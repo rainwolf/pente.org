@@ -1,5 +1,6 @@
 package org.pente.subscriptions.play;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongSupplier;
 
@@ -154,12 +155,14 @@ public class PlayEntitlementService {
 
         PlayClassification result = PlayClassification.INACTIVE;
         boolean recorded = false;
+        boolean inserted = false;
         boolean grantable = orderId != null && PlayStates.isGrantable(sub.subscriptionState)
                 && sub.expiryTimeMs != null && sub.expiryTimeMs.longValue() > now;
         if (grantable) {
             long paymentDate = sub.expiryTimeMs.longValue() - PlayProducts.PAYMENTDATE_OFFSET_MS;
             if (subscribers.insert(new SubscriberRow(pid, orderId, PlayProducts.level(sub.productId), paymentDate))) {
                 recorded = true;
+                inserted = true;
                 result = isRenewal(prior, orderId, linkedHash, pid) ? PlayClassification.RENEWAL : PlayClassification.NEW;
                 if (isMoveUp(sub.productId, prior, orderId, linkedHash, pid, now)) {
                     players.movedUp(pid, sub.productId);
@@ -205,7 +208,24 @@ public class PlayEntitlementService {
         if (recorded && linkedHash != null) {
             purchases.setState(linkedHash, PlayStates.SUPERSEDED);
         }
+        if (inserted) {
+            alertDoubleSubscription(pid, now);
+        }
         return result;
+    }
+
+    /** a cancelled subscription bills nobody, so it does not count */
+    private void alertDoubleSubscription(long pid, long now) throws PlayStoreException {
+        List<String> productIds = new ArrayList<String>();
+        for (AndroidPurchaseRow row : purchases.liveSubscriptions(pid, now)) {
+            if (!PlayStates.CANCELED.equals(row.state)) {
+                productIds.add(row.productId);
+            }
+        }
+        if (productIds.size() > 1) {
+            players.adminAlert("Google Play: pid " + pid + " has " + productIds.size() + " live subscriptions ("
+                    + String.join(", ", productIds) + "): cancel and refund one in Play Console");
+        }
     }
 
     /**
