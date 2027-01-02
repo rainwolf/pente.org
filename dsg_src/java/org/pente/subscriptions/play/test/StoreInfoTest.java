@@ -43,6 +43,17 @@ public class StoreInfoTest extends PlayServiceTestCase {
         assertNotNull(info.subscribedUntilMs);
     }
 
+    public void testOlderActiveYearlyBesideANewerCanceledOneIsAutoRenewing() throws Exception {
+        subscription("old", PID, PlayStates.ACTIVE, "GPA.old", now + 100 * DAY);
+        service.syncSubscription("old", null);
+        now += DAY;
+        subscription("new", PID, PlayStates.CANCELED, "GPA.new", now + 300 * DAY);
+        service.syncSubscription("new", null);
+        StoreInfo info = service.storeInfo(PID);
+        assertEquals(hash("new"), info.subscription.tokenHash);
+        assertTrue(info.autoRenewing);
+    }
+
     public void testLapsedEntitlementIsNotShown() throws Exception {
         product("m", PID, PlayProducts.MONTH_PASS, "GPA.m");
         service.syncProduct(PlayProducts.MONTH_PASS, "m", null);

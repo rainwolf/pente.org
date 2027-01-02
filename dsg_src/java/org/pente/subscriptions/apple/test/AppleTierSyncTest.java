@@ -79,6 +79,34 @@ public class AppleTierSyncTest extends AppleServiceTestCase {
         shortened(PID);
     }
 
+    /** OTHER_PID never had a lower tier: the Supporter year the upgrade replaced was PID's */
+    public void testOnlyTheHolderOfTheLowerTierIsToldOfAMoveUp() throws Exception {
+        moveUp(OTHER_PID);
+        assertEquals(PlayClassification.RENEWAL, sync());
+        assertEquals(Arrays.asList(PID + ":1YRNOADSORLIMITS:NEW", OTHER_PID + ":tier2_yearly:RENEWAL"), players.grants);
+    }
+
+    public void testOnlyTheHolderIsToldWithoutTheHistory() throws Exception {
+        moveUp(OTHER_PID);
+        api.failHistory = 1;
+        assertEquals(PlayClassification.RENEWAL, sync());
+        assertEquals(OTHER_PID + ":tier2_yearly:RENEWAL", players.grants.get(1));
+    }
+
+    public void testOnlyTheHolderIsToldWithoutAnAppleRow() throws Exception {
+        subscribers.insert(new SubscriberRow(PID, OTID, PlayProducts.YEARLY_LEVEL,
+                now + 180 * DAY - PlayProducts.PAYMENTDATE_OFFSET_MS));
+        upgradeAnswer(OTHER_PID);
+        assertEquals(PlayClassification.RENEWAL, sync());
+        assertEquals(Arrays.asList(OTHER_PID + ":tier2_yearly:RENEWAL"), players.grants);
+    }
+
+    public void testMoveUpFromAnUnknownRowIsStillAMoveUp() throws Exception {
+        upgradeAnswer(PID);
+        assertEquals(PlayClassification.RENEWAL, sync());
+        assertEquals(Arrays.asList(PID + ":tier2_yearly:MOVED_UP"), players.grants);
+    }
+
     public void testFailedHistoryHealsAtTheNextSync() throws Exception {
         moveUp(OTHER_PID);
         api.failHistory = 1;

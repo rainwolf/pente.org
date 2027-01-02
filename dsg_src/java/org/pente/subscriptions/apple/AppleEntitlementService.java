@@ -395,19 +395,27 @@ public class AppleEntitlementService {
     }
 
     /**
-     * tx, just granted, replaced a lower tier that was still running. A later renewal of the higher tier is no move:
-     * it follows a transaction of its own tier, in Apple's history and in our row.
+     * tx replaced a lower tier of pid that was still running. A later renewal of the higher tier is no move: it
+     * follows a transaction of its own tier, in Apple's history and in our row. Nor is a purchase on top of another
+     * account's lower tier: pid never had it. A lower tier without a known owner counts as pid's own.
      */
-    private static boolean isMoveUp(AppleTransaction tx, AppleRow prior, Map<String, AppleTransaction> successors) {
-        for (AppleTransaction successor : successors.values()) {
-            if (tx.transactionId.equals(successor.transactionId)) {
-                return true;
-            }
-        }
-        return prior != null && AppleProducts.isSubscription(prior.productId)
+    private boolean isMoveUp(AppleTransaction tx, long pid, AppleRow prior, Map<String, AppleTransaction> successors)
+            throws PlayStoreException {
+        boolean replacedLower = prior != null && AppleProducts.isSubscription(prior.productId)
                 && AppleProducts.rank(prior.productId) < AppleProducts.rank(tx.productId)
                 && prior.expiryTimeMs != null && tx.purchaseDateMs != null
                 && prior.expiryTimeMs.longValue() > tx.purchaseDateMs.longValue();
+        long holder = prior == null ? 0 : prior.pid;
+        for (Map.Entry<String, AppleTransaction> e : successors.entrySet()) {
+            if (tx.transactionId.equals(e.getValue().transactionId)) {
+                replacedLower = true;
+                SubscriberRow replaced = subscribers.findByTransactionId(e.getKey());
+                if (replaced != null && replaced.pid != 0) {
+                    holder = replaced.pid;
+                }
+            }
+        }
+        return replacedLower && (holder == 0 || holder == pid);
     }
 
     private PlayClassification syncSubscriptionLocked(AppleSubscriptionStatus status, AppleEnvironment env, long pid,
@@ -454,9 +462,11 @@ public class AppleEntitlementService {
             // ACTIVE: expiresDate - 364 days. GRACE: the later of expiresDate and gracePeriodExpiresDate, minus 364 days;
             // an existing row's paymentdate is only ever moved forward (compared against the current paymentdate below).
             long paymentDate = effective.longValue() - PlayProducts.PAYMENTDATE_OFFSET_MS;
+            // before the insert: a failed read after it would lose the message for good
+            boolean movedUp = isMoveUp(tx, pid, prior, successors);
             if (subscribers.insert(new SubscriberRow(pid, txId, AppleProducts.level(tx.productId), paymentDate))) {
                 result = txId.equals(otid) ? PlayClassification.NEW : PlayClassification.RENEWAL;
-                if (isMoveUp(tx, prior, successors)) {
+                if (movedUp) {
                     players.movedUp(pid, tx.productId);
                 } else {
                     players.granted(pid, tx.productId, result);

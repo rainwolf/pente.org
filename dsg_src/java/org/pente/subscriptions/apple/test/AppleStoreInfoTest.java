@@ -60,6 +60,18 @@ public class AppleStoreInfoTest extends AppleServiceTestCase {
         assertTrue(store.hasRenewingSubscription(PID, now));
     }
 
+    public void testPatronMovingDown() throws Exception {
+        status(1, patron(OTID, Long.valueOf(PID), now + 300 * DAY), null).renewal.autoRenewProductId = "1YRNOADSORLIMITS";
+        service.syncSubscription(OTID, AppleEnvironment.PRODUCTION, null);
+        JSONObject s = new JSONObject(service.storeInfo(PID).toJson()).getJSONObject("subscription");
+        assertEquals("tier2_yearly", s.getString("productId"));
+        assertEquals(2, s.getInt("rank"));
+        assertEquals("active", s.getString("state"));
+        assertTrue(s.getBoolean("willRenew"));
+        assertEquals("1YRNOADSORLIMITS", s.getString("renewsAs"));
+        assertEquals(now + 300 * DAY, s.getLong("expires"));
+    }
+
     public void testGraceAndUnknownRenewal() throws Exception {
         status(1, yearly(OTID, Long.valueOf(PID), now + 3 * DAY), null);
         service.syncSubscription(OTID, AppleEnvironment.PRODUCTION, null);
