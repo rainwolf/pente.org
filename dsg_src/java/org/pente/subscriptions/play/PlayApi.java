@@ -10,7 +10,7 @@ public interface PlayApi {
     PlaySubscription getSubscription(String purchaseToken) throws PlayApiException;
 
     /** purchases.subscriptions.acknowledge */
-    void acknowledgeSubscription(String purchaseToken) throws PlayApiException;
+    void acknowledgeSubscription(String productId, String purchaseToken) throws PlayApiException;
 
     /** purchases.products.get; null when Google does not know the token (400/404/410) */
     PlayProduct getProduct(String productId, String purchaseToken) throws PlayApiException;

@@ -183,7 +183,7 @@ public class PlayEntitlementService {
 
         if (recorded && PlayStates.ACK_PENDING.equals(sub.acknowledgementState)) {
             try {
-                api.acknowledgeSubscription(purchaseToken);
+                api.acknowledgeSubscription(sub.productId, purchaseToken);
                 purchases.setAcknowledged(tokenHash);
             } catch (PlayApiException e) {
                 log4j.warn("PlayEntitlementService: acknowledge failed, the 6-hour poller retries: " + e);
