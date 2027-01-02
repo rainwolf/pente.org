@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.List;
 
 import junit.framework.TestCase;
@@ -31,12 +32,8 @@ public class SubscriberLevelChangeTest extends TestCase {
 
     protected void setUp() {
         data = new SimpleDSGPlayerData();
-        Calendar midnight = Calendar.getInstance();
-        midnight.set(Calendar.HOUR_OF_DAY, 0);
-        midnight.set(Calendar.MINUTE, 0);
-        midnight.set(Calendar.SECOND, 0);
-        midnight.set(Calendar.MILLISECOND, 0);
-        today = midnight.getTimeInMillis();
+        // fixed: a year paid on 29 February counts until 1 March, a day longer than its computed end
+        today = new GregorianCalendar(2027, Calendar.JUNE, 15).getTimeInMillis();
     }
 
     /** by calendar day, so a daylight saving change in between does not matter */

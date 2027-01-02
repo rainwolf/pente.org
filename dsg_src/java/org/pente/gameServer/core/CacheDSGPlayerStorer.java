@@ -21,7 +21,6 @@ package org.pente.gameServer.core;
 
 import jakarta.servlet.ServletContext;
 import org.apache.log4j.Category;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.pente.database.DBHandler;
@@ -237,6 +236,9 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 log4j.debug("caching: " + dsgPlayerData.getName() + "(" + dsgPlayerData.getPlayerID() + ")");
                 cachePlayer(dsgPlayerData);
             }
+        } else {
+            // Redis keeps its players over a restart, this map does not
+            this.nameToPIDCache.put(dsgPlayerData.getName(), dsgPlayerData.getPlayerID());
         }
         return dsgPlayerData;
     }
@@ -694,7 +696,8 @@ public class CacheDSGPlayerStorer implements DSGPlayerStorer {
                 Date now = new Date();
                 for (Long pid : pids) {
                     try {
-                        DSGPlayerData playerData = loadPlayer(pid);
+                        // an evicted player is read fresh at the next load anyway
+                        DSGPlayerData playerData = loadPlayerFromCache(pid);
                         if (playerData != null && MySQLDSGPlayerStorer.levelIsStale(playerData, now)) {
                             refreshPlayer(playerData.getName());
                         }
