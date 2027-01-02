@@ -34,7 +34,6 @@ import org.pente.database.DBUtil;
 import org.pente.game.*;
 import org.pente.gameServer.client.web.StatsData;
 import org.pente.subscriptions.play.SubscriberRow;
-import org.pente.subscriptions.play.SubscriberRule;
 
 public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
 
@@ -375,7 +374,8 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
 
     /**
      * Sets everything a player's {@code dsg_subscribers} rows grant at {@code nowMs}, and when that changes.
-     * {@code paymentDateMs} is the date as {@link ResultSet#getDate} reads it: local midnight.
+     * {@code paymentDateMs} is paymentdate as {@link ResultSet#getDate} reads it: with its time of day, which
+     * {@link org.pente.subscriptions.play.SubscriberRule} drops.
      */
     public static void applySubscriberRows(DSGPlayerData data, List<SubscriberRow> rows, long nowMs) {
         Calendar lastMonth = Calendar.getInstance();
@@ -392,7 +392,14 @@ public class MySQLDSGPlayerStorer implements DSGPlayerStorer {
             int bits = activeSubscriberBits(row.level, new Date(row.paymentDateMs), lastMonth, lastYear);
             if (bits != 0) {
                 level = level | bits;
-                Date end = new Date(SubscriberRule.impliedExpiryMs(row.level, row.paymentDateMs).longValue());
+                Calendar expiry = Calendar.getInstance();
+                expiry.setTimeInMillis(row.paymentDateMs);
+                if ((row.level & ONEMONTH) != 0) {
+                    expiry.add(Calendar.DATE, 31);
+                } else {
+                    expiry.add(Calendar.YEAR, 1);
+                }
+                Date end = expiry.getTime();
                 if (firstEnd == null || end.before(firstEnd)) {
                     firstEnd = end;
                 }
