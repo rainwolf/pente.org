@@ -277,6 +277,28 @@ public class MySQLPlayStoreIT extends TestCase {
         assertEquals("c cOld g h pa", hashes(store.subscriptionsToPoll(now)));
     }
 
+    public void testPausedRowIsLiveUpToHundredDays() throws Exception {
+        long now = System.currentTimeMillis();
+        store.upsertSubscription(sub("pa", 1L, PlayStates.PAUSED, Long.valueOf(now - 99 * DAY), true));
+        assertEquals("pa", hashes(store.liveSubscriptions(1L, now)));
+        assertEquals("pa", hashes(store.subscriptionsToPoll(now)));
+    }
+
+    public void testLiveSubscriptionsNewestFirst() throws Exception {
+        long now = System.currentTimeMillis();
+        store.upsertSubscription(sub("old", 1L, PlayStates.ACTIVE, Long.valueOf(now + 300 * DAY), true));
+        store.upsertSubscription(sub("short", 1L, PlayStates.ACTIVE, Long.valueOf(now + DAY), true));
+        store.upsertSubscription(sub("long", 1L, PlayStates.ACTIVE, Long.valueOf(now + 100 * DAY), true));
+        // the store takes created from the wall clock: set it, "short" and "long" in the same second
+        exec("UPDATE dsg_subscribers_android SET created = '2027-01-01 00:00:00' WHERE purchase_token_hash = 'old'");
+        exec("UPDATE dsg_subscribers_android SET created = '2027-01-02 00:00:00' WHERE purchase_token_hash <> 'old'");
+        List<AndroidPurchaseRow> live = store.liveSubscriptions(1L, now);
+        assertEquals(3, live.size());
+        assertEquals("long", live.get(0).tokenHash);
+        assertEquals("short", live.get(1).tokenHash);
+        assertEquals("old", live.get(2).tokenHash);
+    }
+
     /** the token hashes, sorted, joined by a blank */
     private static String hashes(List<AndroidPurchaseRow> rows) {
         List<String> hashes = new ArrayList<String>();

@@ -178,6 +178,25 @@ public class PlayFakesTest extends TestCase {
         assertEquals("c cOld g h pa", hashes(purchases.subscriptionsToPoll(now)));
     }
 
+    public void testPausedRowIsLiveUpToHundredDays() throws Exception {
+        purchases.upsertSubscription(sub("pa", 1L, PlayStates.PAUSED, Long.valueOf(now - 99 * DAY), true));
+        assertEquals("pa", hashes(purchases.liveSubscriptions(1L, now)));
+        assertEquals("pa", hashes(purchases.subscriptionsToPoll(now)));
+    }
+
+    public void testLiveSubscriptionsNewestFirst() throws Exception {
+        purchases.upsertSubscription(sub("old", 1L, PlayStates.ACTIVE, Long.valueOf(now + 300 * DAY), true));
+        now += DAY;
+        // stored at the same time: the later expiry comes first
+        purchases.upsertSubscription(sub("short", 1L, PlayStates.ACTIVE, Long.valueOf(now + DAY), true));
+        purchases.upsertSubscription(sub("long", 1L, PlayStates.ACTIVE, Long.valueOf(now + 100 * DAY), true));
+        List<AndroidPurchaseRow> live = purchases.liveSubscriptions(1L, now);
+        assertEquals(3, live.size());
+        assertEquals("long", live.get(0).tokenHash);
+        assertEquals("short", live.get(1).tokenHash);
+        assertEquals("old", live.get(2).tokenHash);
+    }
+
     /** the token hashes, sorted, joined by a blank */
     private static String hashes(List<AndroidPurchaseRow> rows) {
         List<String> hashes = new ArrayList<String>();
