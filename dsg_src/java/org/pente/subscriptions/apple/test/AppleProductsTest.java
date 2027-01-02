@@ -7,6 +7,7 @@ import org.pente.subscriptions.apple.AppleProducts;
 import org.pente.subscriptions.apple.AppleStates;
 import org.pente.subscriptions.play.PlayClassification;
 import org.pente.subscriptions.play.PlayProducts;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
  * The product whitelist, the status-code mapping and the reply strings (spec 2026-10-15 §3, §4.4, §4.5).
@@ -21,6 +22,7 @@ public class AppleProductsTest extends TestCase {
 
     public void testWhitelist() {
         assertTrue(AppleProducts.isSubscription("1YRNOADSORLIMITS"));
+        assertTrue(AppleProducts.isSubscription("tier2_yearly"));
         assertTrue(!AppleProducts.isSubscription(PlayProducts.YEARLY));
         assertTrue(AppleProducts.isOneTime("month_pass"));
         assertTrue(AppleProducts.isOneTime("vacation_10"));
@@ -29,12 +31,16 @@ public class AppleProductsTest extends TestCase {
         assertTrue(!AppleProducts.isKnown("vacation_20"));
         assertTrue(!AppleProducts.isKnown(null));
         assertTrue(!AppleProducts.isKnown("1yrnoadsorlimits"));
-        assertEquals(5, AppleProducts.ON_SALE.size());
+        assertEquals(6, AppleProducts.ON_SALE.size());
         assertEquals("1YRNOADSORLIMITS", AppleProducts.ON_SALE.get(0));
+        assertEquals("tier2_yearly", AppleProducts.ON_SALE.get(1));
     }
 
     public void testGrants() {
         assertEquals(PlayProducts.YEARLY_LEVEL, AppleProducts.level(AppleProducts.YEARLY));
+        assertEquals(SubscriptionTier.PATRON.level, AppleProducts.level("tier2_yearly"));
+        assertEquals(2, AppleProducts.rank("tier2_yearly"));
+        assertEquals(0, AppleProducts.rank("month_pass"));
         assertEquals(PlayProducts.MONTH_LEVEL, AppleProducts.level(AppleProducts.MONTH_PASS));
         assertEquals(0, AppleProducts.level(AppleProducts.VACATION_30));
         assertEquals(10, AppleProducts.vacationDays("vacation_10"));

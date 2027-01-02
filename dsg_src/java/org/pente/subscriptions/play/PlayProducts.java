@@ -30,7 +30,22 @@ public final class PlayProducts {
     }
 
     public static boolean isSubscription(String productId) {
-        return YEARLY.equals(productId);
+        return SubscriptionTier.ofPlay(productId) != null;
+    }
+
+    /** the dsg_subscribers level a product grants: the tier's level, MONTH_LEVEL, or 0 for anything else */
+    public static int level(String productId) {
+        SubscriptionTier tier = SubscriptionTier.ofPlay(productId);
+        if (tier != null) {
+            return tier.level;
+        }
+        return MONTH_PASS.equals(productId) ? MONTH_LEVEL : 0;
+    }
+
+    /** the tier's rank, 0 for anything that is not a subscription */
+    public static int rank(String productId) {
+        SubscriptionTier tier = SubscriptionTier.ofPlay(productId);
+        return tier == null ? 0 : tier.rank;
     }
 
     public static boolean isOneTime(String productId) {

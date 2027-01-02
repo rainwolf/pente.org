@@ -25,7 +25,7 @@ public class AppleStoreInfoTest extends AppleServiceTestCase {
         assertTrue(!json.getBoolean("hasActiveAppleSubscription"));
         assertTrue(json.getBoolean("vacationAllowed"));
         assertEquals(0, json.getInt("vacationDaysLeft"));
-        assertEquals("[\"1YRNOADSORLIMITS\",\"month_pass\",\"vacation_10\",\"vacation_30\",\"vacation_60\"]",
+        assertEquals("[\"1YRNOADSORLIMITS\",\"tier2_yearly\",\"month_pass\",\"vacation_10\",\"vacation_30\",\"vacation_60\"]",
                 json.getJSONArray("products").toString());
     }
 

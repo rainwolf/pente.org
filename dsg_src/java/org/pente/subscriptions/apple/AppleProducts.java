@@ -1,10 +1,12 @@
 package org.pente.subscriptions.apple;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 import org.pente.subscriptions.play.PlayProducts;
+import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
  * The App Store Connect products and what each grants (spec 2026-10-15 §3). The product id that decides a
@@ -20,14 +22,19 @@ public final class AppleProducts {
     public static final String VACATION_60 = PlayProducts.VACATION_60;
 
     /** GET /gameServer/appStorePurchase "products", in display order */
-    public static final List<String> ON_SALE = Collections.unmodifiableList(
-            Arrays.asList(YEARLY, MONTH_PASS, VACATION_10, VACATION_30, VACATION_60));
+    public static final List<String> ON_SALE = onSale();
 
     private AppleProducts() {
     }
 
+    private static List<String> onSale() {
+        List<String> ids = new ArrayList<String>(SubscriptionTier.appleProductIds());
+        ids.addAll(Arrays.asList(MONTH_PASS, VACATION_10, VACATION_30, VACATION_60));
+        return Collections.unmodifiableList(ids);
+    }
+
     public static boolean isSubscription(String productId) {
-        return YEARLY.equals(productId);
+        return SubscriptionTier.ofApple(productId) != null;
     }
 
     public static boolean isOneTime(String productId) {
@@ -43,14 +50,18 @@ public final class AppleProducts {
         return PlayProducts.vacationDays(productId);
     }
 
-    /** the dsg_subscribers level a product grants: YEARLY_LEVEL, MONTH_LEVEL, or 0 for vacation days */
+    /** the dsg_subscribers level a product grants: the tier's level, MONTH_LEVEL, or 0 for anything else */
     public static int level(String productId) {
-        if (isSubscription(productId)) {
-            return PlayProducts.YEARLY_LEVEL;
+        SubscriptionTier tier = SubscriptionTier.ofApple(productId);
+        if (tier != null) {
+            return tier.level;
         }
-        if (MONTH_PASS.equals(productId)) {
-            return PlayProducts.MONTH_LEVEL;
-        }
-        return 0;
+        return MONTH_PASS.equals(productId) ? PlayProducts.MONTH_LEVEL : 0;
+    }
+
+    /** the tier's rank, 0 for anything that is not a subscription */
+    public static int rank(String productId) {
+        SubscriptionTier tier = SubscriptionTier.ofApple(productId);
+        return tier == null ? 0 : tier.rank;
     }
 }
