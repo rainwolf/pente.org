@@ -226,6 +226,16 @@ public class PaypalIPNListenerServletTest extends TestCase {
         assertEquals(firstEnd.getTime(), db.row("T2").date.getTime());
     }
 
+    public void testPatronYearStacks() throws Exception {
+        assertOk(purchase("T1", "1YRUNLIMITEDGAMES"));
+        db.row("T1").level = YEAR_LEVEL | MySQLDSGPlayerStorer.NAMEEFFECTS;
+        players.refreshPlayer("buyer");
+        Date firstEnd = players.loadPlayer(BUYER).getSubscriptionExpiration();
+        assertOk(purchase("T2", "1YRUNLIMITEDGAMES"));
+        assertEquals(firstEnd.getTime(), db.row("T2").date.getTime());
+        assertEquals(YEAR_LEVEL, db.row("T2").level);
+    }
+
     public void testGiftGoesToTheGiftee() throws Exception {
         Map<String, String[]> ipn = purchase("T1", "VACATIONDAYS");
         put(ipn, "custom", "gifter;buyer");

@@ -359,7 +359,7 @@ public class PaypalIPNListenerServlet extends HttpServlet {
         // loaded again inside the lock: another purchase may just have moved the expiration
         DSGPlayerData dsgPlayerData = dsgPlayerStorer.loadPlayer(subscriberPid);
         java.util.Date paymentDate = new java.util.Date();
-        if (dsgPlayerData.getSubscriberLevel() == subscriptionLvl && dsgPlayerData.getSubscriptionExpiration() != null
+        if ((dsgPlayerData.getSubscriberLevel() & ~MySQLDSGPlayerStorer.NAMEEFFECTS) == subscriptionLvl && dsgPlayerData.getSubscriptionExpiration() != null
                 && paymentDate.before(dsgPlayerData.getSubscriptionExpiration())) {
             paymentDate = dsgPlayerData.getSubscriptionExpiration();
         }
