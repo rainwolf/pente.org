@@ -117,6 +117,22 @@ public class PlayTierSyncTest extends PlayServiceTestCase {
                 && alert.contains("yearly_subscription"));
     }
 
+    public void testFailingDoubleSubscriptionAlertDoesNotFailThePurchase() throws Exception {
+        players.alertFails = true;
+        patron("p", PID, PlayStates.ACTIVE, "GPA.2", now + 365 * DAY);
+        assertEquals(PlayClassification.NEW, service.syncSubscription("p", Long.valueOf(PID)));
+        subscription("s", PID, PlayStates.ACTIVE, "GPA.9", now + 364 * DAY);
+        assertEquals(PlayClassification.NEW, service.syncSubscription("s", Long.valueOf(PID)));
+        assertTrue(android("s").acknowledged);
+    }
+
+    public void testFailingLiveReadDoesNotFailThePurchase() throws Exception {
+        purchases.liveFails = true;
+        patron("p", PID, PlayStates.ACTIVE, "GPA.2", now + 365 * DAY);
+        assertEquals(PlayClassification.NEW, service.syncSubscription("p", Long.valueOf(PID)));
+        assertTrue(android("p").acknowledged);
+    }
+
     public void testMovingUpOrACancelledPlanIsNoDoubleSubscription() throws Exception {
         moveUp();
         subscription("c", PID, PlayStates.CANCELED, "GPA.7", now + 20 * DAY);

@@ -31,6 +31,7 @@ public class FakePlayerGateway implements PlayerGateway {
     public final List<Long> changed = new ArrayList<Long>();
     public final List<String> alerts = new ArrayList<String>();
     public volatile long sleepMs;
+    public boolean alertFails;
 
     public FakePlayerGateway(FakeSubscriberStore subscribers, LongSupplier clock) {
         this.subscribers = subscribers;
@@ -86,6 +87,9 @@ public class FakePlayerGateway implements PlayerGateway {
     }
 
     public synchronized void adminAlert(String message) {
+        if (alertFails) {
+            throw new IllegalStateException("alert channel down");
+        }
         alerts.add(message);
     }
 

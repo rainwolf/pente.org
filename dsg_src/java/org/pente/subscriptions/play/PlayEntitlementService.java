@@ -209,7 +209,12 @@ public class PlayEntitlementService {
             purchases.setState(linkedHash, PlayStates.SUPERSEDED);
         }
         if (inserted) {
-            alertDoubleSubscription(pid, now);
+            try {
+                alertDoubleSubscription(pid, now);
+            } catch (Exception e) {
+                // everything is recorded: a lost alert must not answer the buyer "retry later"
+                log4j.error("PlayEntitlementService: check for a second live subscription of pid " + pid + " failed", e);
+            }
         }
         return result;
     }

@@ -10,6 +10,7 @@ import org.pente.subscriptions.play.AndroidPurchaseRow;
 import org.pente.subscriptions.play.AndroidPurchaseStore;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.PlayStates;
+import org.pente.subscriptions.play.PlayStoreException;
 import org.pente.subscriptions.play.SubscriptionTier;
 
 /** In-memory dsg_subscribers_android with the same semantics as MySQLPlayStore's SQL. Thread-safe. */
@@ -19,6 +20,8 @@ public class FakeAndroidPurchaseStore implements AndroidPurchaseStore {
 
     public final Map<String, AndroidPurchaseRow> rows = new LinkedHashMap<String, AndroidPurchaseRow>();
     private final LongSupplier clock;
+    /** liveSubscriptions fails as it does when the database is away */
+    public boolean liveFails;
 
     public FakeAndroidPurchaseStore(LongSupplier clock) {
         this.clock = clock;
@@ -111,7 +114,10 @@ public class FakeAndroidPurchaseStore implements AndroidPurchaseStore {
         return false;
     }
 
-    public synchronized List<AndroidPurchaseRow> liveSubscriptions(long pid, long nowMs) {
+    public synchronized List<AndroidPurchaseRow> liveSubscriptions(long pid, long nowMs) throws PlayStoreException {
+        if (liveFails) {
+            throw new PlayStoreException("list live subscriptions failed");
+        }
         List<AndroidPurchaseRow> result = new ArrayList<AndroidPurchaseRow>();
         for (AndroidPurchaseRow r : rows.values()) {
             if (r.pid != pid || !isTier(r)) {
