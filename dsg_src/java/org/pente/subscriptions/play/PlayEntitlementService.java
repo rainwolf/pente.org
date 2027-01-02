@@ -129,27 +129,36 @@ public class PlayEntitlementService {
         String tokenHash = PlayTokens.sha256Hex(purchaseToken);
         String linkedHash = sub.linkedPurchaseToken == null ? null : PlayTokens.sha256Hex(sub.linkedPurchaseToken);
         AndroidPurchaseRow prior = purchases.find(tokenHash);
+        if (prior != null && PlayStates.SUPERSEDED.equals(prior.state)) {
+            // the time already paid for stays as it was, whatever Google still says about the old token
+            return PlayClassification.INACTIVE;
+        }
+        String orderId = orderIdOf(sub, linkedHash, pid);
 
         AndroidPurchaseRow row = new AndroidPurchaseRow();
         row.tokenHash = tokenHash;
         row.purchaseToken = purchaseToken;
         row.pid = pid;
         row.productId = sub.productId;
-        row.latestSuccessfulOrderId = sub.latestSuccessfulOrderId;
+        row.latestSuccessfulOrderId = orderId;
         row.linkedPurchaseTokenHash = linkedHash;
         row.expiryTimeMs = sub.expiryTimeMs;
-        row.state = sub.subscriptionState;
+        row.state = sub.replaced ? PlayStates.SUPERSEDED : sub.subscriptionState;
         row.acknowledged = PlayStates.ACK_ACKNOWLEDGED.equals(sub.acknowledgementState);
+        row.renewalProductId = sub.renewsAs;
+        row.willRenew = sub.willRenew;
         purchases.upsertSubscription(row);
+        if (sub.replaced) {
+            return PlayClassification.INACTIVE;
+        }
 
-        String orderId = sub.latestSuccessfulOrderId;
         PlayClassification result = PlayClassification.INACTIVE;
         boolean recorded = false;
         boolean grantable = orderId != null && PlayStates.isGrantable(sub.subscriptionState)
                 && sub.expiryTimeMs != null && sub.expiryTimeMs.longValue() > now;
         if (grantable) {
             long paymentDate = sub.expiryTimeMs.longValue() - PlayProducts.PAYMENTDATE_OFFSET_MS;
-            if (subscribers.insert(new SubscriberRow(pid, orderId, PlayProducts.YEARLY_LEVEL, paymentDate))) {
+            if (subscribers.insert(new SubscriberRow(pid, orderId, PlayProducts.level(sub.productId), paymentDate))) {
                 recorded = true;
                 result = isRenewal(prior, orderId, linkedHash, pid) ? PlayClassification.RENEWAL : PlayClassification.NEW;
                 players.granted(pid, sub.productId, result);
@@ -189,10 +198,23 @@ public class PlayEntitlementService {
                 log4j.warn("PlayEntitlementService: acknowledge failed, the 6-hour poller retries: " + e);
             }
         }
-        if (linkedHash != null) {
+        if (recorded && linkedHash != null) {
             purchases.setState(linkedHash, PlayStates.SUPERSEDED);
         }
         return result;
+    }
+
+    /**
+     * Google does not document which order id a planned move down carries. When it names none, the order of the
+     * linked purchase of the same product paid for it; left unrecorded, Google would refund it after 3 days.
+     */
+    private String orderIdOf(PlaySubscription sub, String linkedHash, long pid) throws PlayStoreException {
+        if (sub.latestSuccessfulOrderId != null || linkedHash == null || !PlayStates.isGrantable(sub.subscriptionState)) {
+            return sub.latestSuccessfulOrderId;
+        }
+        AndroidPurchaseRow linked = purchases.find(linkedHash);
+        return linked != null && linked.pid == pid && sub.productId.equals(linked.productId)
+                ? linked.latestSuccessfulOrderId : null;
     }
 
     private boolean isRenewal(AndroidPurchaseRow prior, String orderId, String linkedHash, long pid)
@@ -424,7 +446,7 @@ public class PlayEntitlementService {
             for (AndroidPurchaseRow row : rows) {
                 // a yearly row is per token, not per order: it keeps Google's state so the poller still
                 // follows later renewals; the order's level 0 above already removes access
-                if (PlayProducts.YEARLY.equals(row.productId)) {
+                if (PlayProducts.isSubscription(row.productId)) {
                     continue;
                 }
                 // a REFUNDED vacation purchase (refunded during a tourney, nothing granted) stays REFUNDED when

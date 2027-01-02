@@ -129,6 +129,24 @@ public class GooglePlayApiMappingTest extends TestCase {
                 item("tier2_yearly", null, null), item("yearly_subscription", null, null))).productId);
     }
 
+    public void testAnItemWithoutAnOrderNeverWinsFromThePaidItem() {
+        SubscriptionPurchaseLineItem owned = item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z");
+        SubscriptionPurchaseLineItem unpaid = item("yearly_subscription", null, "2028-10-11T09:30:00Z");
+        for (List<SubscriptionPurchaseLineItem> items : Arrays.asList(Arrays.asList(unpaid, owned), Arrays.asList(owned, unpaid))) {
+            PlaySubscription s = map("SUBSCRIPTION_STATE_ACTIVE", items);
+            assertEquals("tier2_yearly", s.productId);
+            assertEquals("GPA.1", s.latestSuccessfulOrderId);
+        }
+    }
+
+    public void testAReplacementByTheOwnedProductIsNoChange() {
+        PlaySubscription s = map("SUBSCRIPTION_STATE_ACTIVE", Arrays.asList(
+                item("tier2_yearly", "GPA.1", "2027-10-11T09:30:00Z")
+                        .setDeferredItemReplacement(new DeferredItemReplacement().setProductId("tier2_yearly"))));
+        assertEquals(Boolean.TRUE, s.willRenew);
+        assertNull(s.renewsAs);
+    }
+
     private static SubscriptionPurchaseLineItem item(String product, String order, String expiry) {
         return new SubscriptionPurchaseLineItem().setProductId(product).setLatestSuccessfulOrderId(order).setExpiryTime(expiry);
     }
