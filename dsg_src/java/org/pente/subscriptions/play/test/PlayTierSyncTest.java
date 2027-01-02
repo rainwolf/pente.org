@@ -97,6 +97,14 @@ public class PlayTierSyncTest extends PlayServiceTestCase {
         assertEquals(PID + ":tier2_yearly:RENEWAL", players.grants.get(1));
     }
 
+    public void testReplacingAnotherPlayersSupporterIsNotAMoveUp() throws Exception {
+        subscription("s", OTHER_PID, PlayStates.ACTIVE, "GPA.1", now + 180 * DAY);
+        service.syncSubscription("s", null);
+        patron("p", PID, PlayStates.ACTIVE, "GPA.2", now + 365 * DAY).linkedPurchaseToken = "s";
+        assertEquals(PlayClassification.NEW, service.syncSubscription("p", null));
+        assertEquals(PID + ":tier2_yearly:NEW", players.grants.get(1));
+    }
+
     public void testRefundedPatronFallsBackToSupporter() throws Exception {
         moveUp();
         Long supporterEnd = SubscriberRule.impliedExpiryMs(row("GPA.1").level, row("GPA.1").paymentDateMs);
@@ -180,6 +188,40 @@ public class PlayTierSyncTest extends PlayServiceTestCase {
         assertEquals(PlayClassification.INACTIVE, service.syncSubscription("o", null));
         assertEquals(PlayStates.ACTIVE, android("s").state);
         assertEquals(1, api.acknowledged.size());
+    }
+
+    public void testAHoldWithoutAnOrderIdEndsTheOrderTakenFromTheLinkedRow() throws Exception {
+        lapseWithoutAnOrderId(PlayStates.ON_HOLD);
+    }
+
+    public void testAnExpiryWithoutAnOrderIdEndsTheOrderTakenFromTheLinkedRow() throws Exception {
+        lapseWithoutAnOrderId(PlayStates.EXPIRED);
+    }
+
+    private void lapseWithoutAnOrderId(String state) throws Exception {
+        patron("p1", PID, PlayStates.ACTIVE, "GPA.1", now + 200 * DAY);
+        service.syncSubscription("p1", null);
+        PlaySubscription s = patron("p2", PID, PlayStates.ACTIVE, null, now + 200 * DAY);
+        s.linkedPurchaseToken = "p1";
+        assertEquals(PlayClassification.KNOWN, service.syncSubscription("p2", null));
+        assertEquals(SubscriptionTier.PATRON.level, level());
+        s.subscriptionState = state;
+        s.expiryTimeMs = Long.valueOf(now - 3 * DAY);
+        service.syncSubscription("p2", null);
+        assertEquals(0, level());
+    }
+
+    /** after the planned move down the linked row is of another tier, so only the token's own row knows the order */
+    public void testACancelledPlanWithoutAnOrderIdKeepsItsOwnOrder() throws Exception {
+        patron("p1", PID, PlayStates.ACTIVE, "GPA.1", now + 200 * DAY);
+        service.syncSubscription("p1", null);
+        PlaySubscription s = subscription("s", PID, PlayStates.ACTIVE, "GPA.3", now + 365 * DAY);
+        s.linkedPurchaseToken = "p1";
+        service.syncSubscription("s", null);
+        s.subscriptionState = PlayStates.CANCELED;
+        s.latestSuccessfulOrderId = null;
+        assertEquals(PlayClassification.KNOWN, service.syncSubscription("s", null));
+        assertEquals("GPA.3", android("s").latestSuccessfulOrderId);
     }
 
     public void testPatronHoldEndsAccessAndRecoveryBringsItBack() throws Exception {

@@ -133,7 +133,7 @@ public class PlayEntitlementService {
             // the time already paid for stays as it was, whatever Google still says about the old token
             return PlayClassification.INACTIVE;
         }
-        String orderId = orderIdOf(sub, linkedHash, pid);
+        String orderId = orderIdOf(sub, prior, linkedHash, pid);
 
         AndroidPurchaseRow row = new AndroidPurchaseRow();
         row.tokenHash = tokenHash;
@@ -211,10 +211,19 @@ public class PlayEntitlementService {
     /**
      * Google does not document which order id a planned move down carries. When it names none, the order of the
      * linked purchase of the same product paid for it; left unrecorded, Google would refund it after 3 days.
+     * Once such a token ends, the order stored on its own row is the one to shorten.
      */
-    private String orderIdOf(PlaySubscription sub, String linkedHash, long pid) throws PlayStoreException {
-        if (sub.latestSuccessfulOrderId != null || linkedHash == null || !PlayStates.isGrantable(sub.subscriptionState)) {
+    private String orderIdOf(PlaySubscription sub, AndroidPurchaseRow prior, String linkedHash, long pid)
+            throws PlayStoreException {
+        if (sub.latestSuccessfulOrderId != null) {
             return sub.latestSuccessfulOrderId;
+        }
+        boolean ending = PlayStates.isClamped(sub.subscriptionState) || PlayStates.CANCELED.equals(sub.subscriptionState);
+        if (ending && prior != null && prior.latestSuccessfulOrderId != null) {
+            return prior.latestSuccessfulOrderId;
+        }
+        if (linkedHash == null || !PlayStates.isGrantable(sub.subscriptionState)) {
+            return null;
         }
         AndroidPurchaseRow linked = purchases.find(linkedHash);
         return linked != null && linked.pid == pid && sub.productId.equals(linked.productId)
