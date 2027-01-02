@@ -86,6 +86,28 @@ public class FakeAppleStore implements AppleStore {
         return false;
     }
 
+    public synchronized List<AppleRow> liveSubscriptions(long pid, long nowMs) {
+        List<AppleRow> result = new ArrayList<AppleRow>();
+        for (AppleRow r : rows.values()) {
+            if (r.pid != pid || !AppleProducts.isSubscription(r.productId)) {
+                continue;
+            }
+            // a renewal message can be late, but a cancelled subscription does not renew
+            long oldest = Boolean.FALSE.equals(r.willRenew) ? nowMs : nowMs - 2 * PlayProducts.DAY_MS;
+            boolean runs = (AppleStates.ACTIVE.equals(r.state) || AppleStates.GRACE.equals(r.state))
+                    && r.expiryTimeMs != null && r.expiryTimeMs.longValue() > oldest;
+            if (runs || AppleStates.BILLING_RETRY.equals(r.state)) {
+                result.add(r.copy());
+            }
+        }
+        // as ORDER BY ... DESC does, a missing expiry time sorts last
+        result.sort((a, b) -> a.createdMs != b.createdMs
+                ? Long.compare(b.createdMs, a.createdMs)
+                : Long.compare(b.expiryTimeMs == null ? Long.MIN_VALUE : b.expiryTimeMs.longValue(),
+                        a.expiryTimeMs == null ? Long.MIN_VALUE : a.expiryTimeMs.longValue()));
+        return result;
+    }
+
     public synchronized List<AppleRow> subscriptionsToPoll(long nowMs) {
         List<AppleRow> result = new ArrayList<AppleRow>();
         for (AppleRow r : rows.values()) {

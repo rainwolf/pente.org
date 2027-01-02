@@ -5,8 +5,8 @@ import java.util.List;
 import org.pente.subscriptions.play.PlayStoreException;
 
 /**
- * The three App Store tables of migration dsg_src/sql/2026-10-15-app-store-server.sql: dsg_subscribers_apple,
- * dsg_apple_notifications and dsg_apple_poll_state. MySQLAppleStore is the real implementation; tests use
+ * The three App Store tables of migration dsg_src/sql/2026-10-15-app-store-server.sql (and
+ * 2027-01-02-subscription-tiers.sql): dsg_subscribers_apple, dsg_apple_notifications and dsg_apple_poll_state. MySQLAppleStore is the real implementation; tests use
  * FakeAppleStore. dsg_subscribers stays behind the shared SubscriberStore.
  */
 public interface AppleStore {
@@ -21,8 +21,11 @@ public interface AppleStore {
 
     void setTokenStamped(String originalTransactionId) throws PlayStoreException;
 
-    /** a 1YRNOADSORLIMITS row of pid in ACTIVE or GRACE whose expiry is after nowMs */
+    /** a subscription row of any tier of pid in ACTIVE or GRACE whose expiry is after nowMs */
     boolean hasActiveSubscription(long pid, long nowMs) throws PlayStoreException;
+
+    /** pid's subscriptions of any tier that still run or are in billing retry, newest (created, then expiry_time) first */
+    List<AppleRow> liveSubscriptions(long pid, long nowMs) throws PlayStoreException;
 
     /**
      * 6-hour sweep (spec §4.7): subscription rows in ACTIVE, GRACE or BILLING_RETRY whose expiry_time is less than
