@@ -44,6 +44,8 @@ public abstract class AppleServiceTestCase extends TestCase {
     /** pids whose username is on the sandbox allow-list */
     protected Set<Long> sandboxAllowed;
     protected AppleEntitlementService service;
+    /** Google Play's answer to hasRenewingSubscription */
+    protected boolean otherRenews;
 
     public AppleServiceTestCase(String name) {
         super(name);
@@ -71,7 +73,8 @@ public abstract class AppleServiceTestCase extends TestCase {
                 return sandboxAllowed.contains(Long.valueOf(pid));
             }
         };
-        service = new AppleEntitlementService(api, verifier, store, subscribers, players, tokens, gate, clock);
+        service = new AppleEntitlementService(api, verifier, store, subscribers, players, tokens, gate, clock,
+                (pid, at) -> otherRenews);
     }
 
     /** a 1YRNOADSORLIMITS transaction of the test chain; tokenPid null means no appAccountToken */

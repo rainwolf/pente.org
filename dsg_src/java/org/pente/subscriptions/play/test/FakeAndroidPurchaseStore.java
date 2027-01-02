@@ -104,16 +104,6 @@ public class FakeAndroidPurchaseStore implements AndroidPurchaseStore {
         return r.expiryTimeMs != null && r.expiryTimeMs.longValue() > ms;
     }
 
-    public synchronized boolean hasAutoRenewingSubscription(long pid) {
-        for (AndroidPurchaseRow r : rows.values()) {
-            if (r.pid == pid && isTier(r)
-                    && (PlayStates.ACTIVE.equals(r.state) || PlayStates.IN_GRACE_PERIOD.equals(r.state))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public synchronized List<AndroidPurchaseRow> liveSubscriptions(long pid, long nowMs) throws PlayStoreException {
         if (liveFails) {
             throw new PlayStoreException("list live subscriptions failed");

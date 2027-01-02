@@ -34,15 +34,18 @@ public class PlayEntitlementService {
     private final PlayerGateway players;
     private final AccountIds accountIds;
     private final LongSupplier clock;
+    private final RenewingStore otherStore;
 
     public PlayEntitlementService(PlayApi api, AndroidPurchaseStore purchases, SubscriberStore subscribers,
-                                  PlayerGateway players, AccountIds accountIds, LongSupplier clock) {
+                                  PlayerGateway players, AccountIds accountIds, LongSupplier clock,
+                                  RenewingStore otherStore) {
         this.api = api;
         this.purchases = purchases;
         this.subscribers = subscribers;
         this.players = players;
         this.accountIds = accountIds;
         this.clock = clock;
+        this.otherStore = otherStore;
     }
 
     /** the obfuscatedAccountId the Android client passes to BillingFlowParams */
@@ -532,12 +535,40 @@ public class PlayEntitlementService {
 
     /** GET /gameServer/googlePlayPurchase */
     public StoreInfo storeInfo(long pid) throws PlayStoreException {
+        long now = clock.getAsLong();
         StoreInfo info = new StoreInfo();
         info.accountId = accountIds.create(pid);
         info.vacationAllowed = players.vacationAllowed(pid);
         Long expiration = players.subscriptionExpirationMs(pid);
-        info.subscribedUntilMs = expiration != null && expiration.longValue() > clock.getAsLong() ? expiration : null;
-        info.autoRenewing = purchases.hasAutoRenewingSubscription(pid);
+        info.subscribedUntilMs = expiration != null && expiration.longValue() > now ? expiration : null;
+        List<AndroidPurchaseRow> live = purchases.liveSubscriptions(pid, now);
+        for (AndroidPurchaseRow row : live) {
+            if (!PlayStates.CANCELED.equals(row.state) || PlayProducts.rank(row.productId) > 1) {
+                info.autoRenewing = true;
+            }
+        }
+        info.tiers = SubscriptionTier.playProductIds();
+        info.subscription = live.isEmpty() ? null : subscriptionInfo(live.get(0), now);
+        info.otherStore = otherStore.hasRenewingSubscription(pid, now) ? "app_store" : null;
+        return info;
+    }
+
+    private static SubscriptionInfo subscriptionInfo(AndroidPurchaseRow row, long now) {
+        SubscriptionInfo info = new SubscriptionInfo();
+        info.productId = row.productId;
+        info.rank = PlayProducts.rank(row.productId);
+        info.expiresMs = row.expiryTimeMs;
+        info.willRenew = row.willRenew;
+        info.renewsAs = row.renewalProductId;
+        info.tokenHash = row.tokenHash;
+        boolean graceOver = PlayStates.IN_GRACE_PERIOD.equals(row.state) && row.expiryTimeMs.longValue() <= now;
+        if (PlayStates.PAUSED.equals(row.state)) {
+            info.state = SubscriptionInfo.PAUSED;
+        } else if (PlayStates.ON_HOLD.equals(row.state) || graceOver) {
+            info.state = SubscriptionInfo.PAYMENT_PROBLEM;
+        } else {
+            info.state = SubscriptionInfo.ACTIVE;
+        }
         return info;
     }
 

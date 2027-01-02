@@ -236,25 +236,6 @@ public class MySQLPlayStore implements AndroidPurchaseStore, SubscriberStore {
         });
     }
 
-    public boolean hasAutoRenewingSubscription(final long pid) throws PlayStoreException {
-        return withConnection("check auto-renewing subscription", new Work<Boolean>() {
-            public Boolean run(Connection con) throws SQLException {
-                List<String> tiers = SubscriptionTier.playProductIds();
-                try (PreparedStatement stmt = con.prepareStatement(
-                        "SELECT 1 FROM dsg_subscribers_android WHERE pid = ? AND product_id IN ("
-                                + SubscriptionTier.marks(tiers.size()) + ") AND state IN (?, ?) LIMIT 1")) {
-                    stmt.setLong(1, pid);
-                    int i = setStrings(stmt, 2, tiers);
-                    stmt.setString(i++, PlayStates.ACTIVE);
-                    stmt.setString(i, PlayStates.IN_GRACE_PERIOD);
-                    try (ResultSet rs = stmt.executeQuery()) {
-                        return Boolean.valueOf(rs.next());
-                    }
-                }
-            }
-        }).booleanValue();
-    }
-
     public List<AndroidPurchaseRow> liveSubscriptions(final long pid, final long nowMs) throws PlayStoreException {
         return withConnection("list live subscriptions", new Work<List<AndroidPurchaseRow>>() {
             public List<AndroidPurchaseRow> run(Connection con) throws SQLException {

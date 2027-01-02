@@ -3,7 +3,7 @@ package org.pente.subscriptions.play;
 import java.util.List;
 
 /** dsg_subscribers_android. MySQLPlayStore is the real implementation; tests use a fake. */
-public interface AndroidPurchaseStore {
+public interface AndroidPurchaseStore extends RenewingStore {
 
     /** the row for this token hash, or null */
     AndroidPurchaseRow find(String tokenHash) throws PlayStoreException;
@@ -27,11 +27,18 @@ public interface AndroidPurchaseStore {
     /** rows whose latest_successful_order_id equals orderId */
     List<AndroidPurchaseRow> findByOrderId(String orderId) throws PlayStoreException;
 
-    /** true when pid has a subscription row of any tier in state ACTIVE or IN_GRACE_PERIOD */
-    boolean hasAutoRenewingSubscription(long pid) throws PlayStoreException;
-
     /** pid's subscriptions of any tier that still run or can come back, newest (created, then expiry_time) first */
     List<AndroidPurchaseRow> liveSubscriptions(long pid, long nowMs) throws PlayStoreException;
+
+    /** a live subscription that is not cancelled */
+    default boolean hasRenewingSubscription(long pid, long nowMs) throws PlayStoreException {
+        for (AndroidPurchaseRow row : liveSubscriptions(pid, nowMs)) {
+            if (!PlayStates.CANCELED.equals(row.state)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * subscription rows of any tier the 6-hour poller re-syncs: state not EXPIRED, REVOKED or SUPERSEDED with

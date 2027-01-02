@@ -16,9 +16,11 @@ import org.pente.subscriptions.play.PlayClassification;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.PlayStoreException;
 import org.pente.subscriptions.play.PlayerGateway;
+import org.pente.subscriptions.play.RenewingStore;
 import org.pente.subscriptions.play.SubscriberRow;
 import org.pente.subscriptions.play.SubscriberRule;
 import org.pente.subscriptions.play.SubscriberStore;
+import org.pente.subscriptions.play.SubscriptionInfo;
 import org.pente.subscriptions.play.SubscriptionTier;
 
 /**
@@ -51,10 +53,11 @@ public class AppleEntitlementService {
     private final AppleAccountTokens tokens;
     private final AppleSandboxGate sandbox;
     private final LongSupplier clock;
+    private final RenewingStore otherStore;
 
     public AppleEntitlementService(AppleApi api, AppleVerifier verifier, AppleStore store, SubscriberStore subscribers,
                                    PlayerGateway players, AppleAccountTokens tokens, AppleSandboxGate sandbox,
-                                   LongSupplier clock) {
+                                   LongSupplier clock, RenewingStore otherStore) {
         this.api = api;
         this.verifier = verifier;
         this.store = store;
@@ -63,6 +66,7 @@ public class AppleEntitlementService {
         this.tokens = tokens;
         this.sandbox = sandbox;
         this.clock = clock;
+        this.otherStore = otherStore;
     }
 
     /** the appAccountToken the iOS app passes to Product.PurchaseOption.appAccountToken */
@@ -179,6 +183,23 @@ public class AppleEntitlementService {
         info.vacationAllowed = players.vacationAllowed(pid);
         info.vacationDaysLeft = players.vacationDaysLeft(pid);
         info.products = AppleProducts.ON_SALE;
+        List<AppleRow> live = store.liveSubscriptions(pid, now);
+        info.tiers = SubscriptionTier.appleProductIds();
+        info.subscription = live.isEmpty() ? null : subscriptionInfo(live.get(0), now);
+        info.otherStore = otherStore.hasRenewingSubscription(pid, now) ? "google_play" : null;
+        return info;
+    }
+
+    private static SubscriptionInfo subscriptionInfo(AppleRow row, long now) {
+        SubscriptionInfo info = new SubscriptionInfo();
+        info.productId = row.productId;
+        info.rank = AppleProducts.rank(row.productId);
+        info.expiresMs = row.expiryTimeMs;
+        info.willRenew = row.willRenew;
+        info.renewsAs = row.renewalProductId;
+        boolean graceOver = AppleStates.GRACE.equals(row.state) && row.expiryTimeMs.longValue() <= now;
+        info.state = AppleStates.BILLING_RETRY.equals(row.state) || graceOver
+                ? SubscriptionInfo.PAYMENT_PROBLEM : SubscriptionInfo.ACTIVE;
         return info;
     }
 

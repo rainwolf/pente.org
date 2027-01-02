@@ -235,9 +235,6 @@ public class MySQLPlayStoreIT extends TestCase {
         assertEquals(1, store.productsToPoll(now).size());
         assertEquals(0, store.staleGranting(now - 3600L * 1000).size());
         assertEquals(1, store.staleGranting(now + 3600L * 1000).size());
-
-        assertTrue(store.hasAutoRenewingSubscription(1L));
-        assertTrue(!store.hasAutoRenewingSubscription(2L));
     }
 
     public void testPatronRowsAreSeenByEveryQuery() throws Exception {
@@ -248,7 +245,6 @@ public class MySQLPlayStoreIT extends TestCase {
         store.upsertSubscription(p);
         assertEquals("yearly_subscription", store.find("p").renewalProductId);
         assertEquals(Boolean.TRUE, store.find("p").willRenew);
-        assertTrue(store.hasAutoRenewingSubscription(1L));
         assertEquals(1, store.subscriptionsToPoll(now).size());
         assertEquals(0, store.productsToPoll(now).size());
         assertEquals("p", store.liveSubscriptions(1L, now).get(0).tokenHash);

@@ -3,6 +3,8 @@ package org.pente.subscriptions.apple.test;
 import org.json.JSONObject;
 
 import org.pente.subscriptions.apple.AppleEnvironment;
+import org.pente.subscriptions.apple.AppleRow;
+import org.pente.subscriptions.apple.AppleStates;
 import org.pente.subscriptions.apple.AppleStoreInfo;
 import org.pente.subscriptions.play.PlayProducts;
 import org.pente.subscriptions.play.SubscriberRow;
@@ -37,6 +39,46 @@ public class AppleStoreInfoTest extends AppleServiceTestCase {
         assertEquals(expiration(PID), info.subscribedUntilMs);
         assertTrue(info.hasActiveAppleSubscription);
         assertEquals(12, info.vacationDaysLeft);
+    }
+
+    public void testPatronAndOtherStore() throws Exception {
+        status(1, patron(OTID, Long.valueOf(PID), now + 300 * DAY), null).renewal.willRenew = Boolean.FALSE;
+        service.syncSubscription(OTID, AppleEnvironment.PRODUCTION, null);
+        otherRenews = true;
+        JSONObject json = new JSONObject(service.storeInfo(PID).toJson());
+        assertEquals("[\"1YRNOADSORLIMITS\",\"tier2_yearly\"]", json.getJSONArray("tiers").toString());
+        assertTrue(json.getBoolean("hasActiveAppleSubscription"));
+        assertEquals("google_play", json.getString("otherStore"));
+        JSONObject s = json.getJSONObject("subscription");
+        assertEquals("tier2_yearly", s.getString("productId"));
+        assertTrue(!s.getBoolean("willRenew") && s.isNull("renewsAs") && !s.has("tokenHash"));
+        assertTrue("cancelled: no warning in the other app", !store.hasRenewingSubscription(PID, now));
+
+        status(3, patron(OTID, Long.valueOf(PID), now - DAY), null);
+        service.syncSubscription(OTID, AppleEnvironment.PRODUCTION, null);
+        assertEquals("payment_problem", service.storeInfo(PID).subscription.state);
+        assertTrue(store.hasRenewingSubscription(PID, now));
+    }
+
+    public void testGraceAndUnknownRenewal() throws Exception {
+        status(1, yearly(OTID, Long.valueOf(PID), now + 3 * DAY), null);
+        service.syncSubscription(OTID, AppleEnvironment.PRODUCTION, null);
+        AppleRow row = apple(OTID);
+        row.willRenew = null;
+        store.upsert(row);
+        assertTrue("unknown counts as renewing", store.hasRenewingSubscription(PID, now));
+        row.state = AppleStates.GRACE;
+        store.upsert(row);
+        assertEquals("active", service.storeInfo(PID).subscription.state);
+        assertTrue(store.hasRenewingSubscription(PID, now));
+        now += 4 * DAY;
+        assertEquals("payment_problem", service.storeInfo(PID).subscription.state);
+    }
+
+    public void testNobodyHasNoSubscription() throws Exception {
+        JSONObject json = new JSONObject(service.storeInfo(PID).toJson());
+        assertTrue(json.has("subscription") && json.isNull("subscription"));
+        assertTrue(json.has("otherStore") && json.isNull("otherStore"));
     }
 
     public void testExpiredAccessIsNull() throws Exception {

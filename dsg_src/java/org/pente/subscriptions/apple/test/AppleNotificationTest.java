@@ -175,7 +175,7 @@ public class AppleNotificationTest extends AppleServiceTestCase {
             }
         };
         AppleEntitlementService unconfigured = new AppleEntitlementService(new UnconfiguredAppleApi("no key"), verifier,
-                store, subscribers, players, tokens, none, clock);
+                store, subscribers, players, tokens, none, clock, (pid, at) -> false);
         AppleNotificationHandler h = new AppleNotificationHandler(unconfigured, verifier, store, clock);
         AppleTransaction year = yearly(OTID, Long.valueOf(PID), now + 300 * DAY);
         assertEquals(500, h.handle(body("u1", "DID_RENEW", year)));

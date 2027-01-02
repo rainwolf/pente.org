@@ -77,7 +77,7 @@ public final class AppleBillingSetup {
                 (CacheTBStorer) resources.getTbGameStorer(), resources.getTourneyStorer(),
                 resources.getDsgMessageStorer(), resources.getNotificationServer(), "App Store");
         AppleEntitlementService service = new AppleEntitlementService(api, verifier, store, subscribers, gateway, tokens,
-                gate, clock);
+                gate, clock, subscribers);
         AppleNotificationHandler handler = new AppleNotificationHandler(service, verifier, store, clock);
         return new AppleBilling(service, handler, new AppleHistoryReplay(api, verifier, store, handler, clock));
     }

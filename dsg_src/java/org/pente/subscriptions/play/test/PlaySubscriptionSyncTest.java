@@ -198,7 +198,8 @@ public class PlaySubscriptionSyncTest extends PlayServiceTestCase {
                 return now;
             }
         };
-        PlayEntitlementService poller = new PlayEntitlementService(racing, purchases, subscribers, players, accountIds, clock);
+        PlayEntitlementService poller = new PlayEntitlementService(racing, purchases, subscribers, players, accountIds, clock,
+                (pid, at) -> false);
         assertEquals(PlayClassification.INACTIVE, poller.syncSubscription("tok1", null));
         assertEquals(clamped, row("GPA.1").paymentDateMs);
         assertEquals(PlayStates.EXPIRED, android("tok1").state);

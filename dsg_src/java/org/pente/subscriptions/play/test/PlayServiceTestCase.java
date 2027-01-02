@@ -29,6 +29,8 @@ public abstract class PlayServiceTestCase extends TestCase {
     protected FakePlayerGateway players;
     protected AccountIds accountIds;
     protected PlayEntitlementService service;
+    /** the App Store's answer to hasRenewingSubscription */
+    protected boolean otherRenews;
 
     public PlayServiceTestCase(String name) {
         super(name);
@@ -49,7 +51,8 @@ public abstract class PlayServiceTestCase extends TestCase {
         subscribers = new FakeSubscriberStore();
         players = new FakePlayerGateway(subscribers, clock);
         accountIds = AccountIds.fromSecret("test-secret");
-        service = new PlayEntitlementService(api, purchases, subscribers, players, accountIds, clock);
+        service = new PlayEntitlementService(api, purchases, subscribers, players, accountIds, clock,
+                (pid, at) -> otherRenews);
     }
 
     protected static String hash(String token) {

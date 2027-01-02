@@ -135,12 +135,12 @@ public class PlayFakesTest extends TestCase {
         assertEquals(1, purchases.staleGranting(T0 + 1).size());
     }
 
-    public void testAutoRenewingOnlyActiveOrGrace() {
+    public void testRenewingUnlessCanceled() throws Exception {
         purchases.upsertSubscription(sub("c", 1L, PlayStates.CANCELED, Long.valueOf(T0 + DAY), true));
-        assertTrue(!purchases.hasAutoRenewingSubscription(1L));
-        purchases.upsertSubscription(sub("g", 1L, PlayStates.IN_GRACE_PERIOD, Long.valueOf(T0 + DAY), true));
-        assertTrue(purchases.hasAutoRenewingSubscription(1L));
-        assertTrue(!purchases.hasAutoRenewingSubscription(2L));
+        assertTrue(!purchases.hasRenewingSubscription(1L, T0));
+        purchases.upsertSubscription(sub("h", 1L, PlayStates.ON_HOLD, Long.valueOf(T0 - DAY), true));
+        assertTrue(purchases.hasRenewingSubscription(1L, T0));
+        assertTrue(!purchases.hasRenewingSubscription(2L, T0));
     }
 
     public void testPatronRowsAreSeenByEveryQuery() throws Exception {
@@ -150,7 +150,6 @@ public class PlayFakesTest extends TestCase {
         purchases.upsertSubscription(p);
         assertEquals("yearly_subscription", purchases.find("p").renewalProductId);
         assertEquals(Boolean.TRUE, purchases.find("p").willRenew);
-        assertTrue(purchases.hasAutoRenewingSubscription(1L));
         assertEquals(1, purchases.subscriptionsToPoll(now).size());
         assertEquals(0, purchases.productsToPoll(now).size());
         assertEquals("p", purchases.liveSubscriptions(1L, now).get(0).tokenHash);

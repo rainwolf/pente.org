@@ -162,7 +162,7 @@ public class ApplePollerTest extends AppleServiceTestCase {
                     public boolean allows(long pid) {
                         return false;
                     }
-                }, clock);
+                }, clock, (pid, at) -> false);
 
         s.dailyAlerts();
 

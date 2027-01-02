@@ -60,7 +60,7 @@ public class EntitlementExtractionTest extends TestCase {
         final FakeSubscriberStore subscribers = new FakeSubscriberStore();
         AccountIds ids = AccountIds.fromSecret("test-secret");
         final PlayEntitlementService service = new PlayEntitlementService(api, new FakeAndroidPurchaseStore(clock),
-                subscribers, new FakePlayerGateway(subscribers, clock), ids, clock);
+                subscribers, new FakePlayerGateway(subscribers, clock), ids, clock, (pid, at) -> false);
         PlayProduct p = new PlayProduct();
         p.productId = PlayProducts.MONTH_PASS;
         p.purchaseState = Integer.valueOf(0);
